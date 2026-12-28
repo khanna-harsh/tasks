@@ -1,0 +1,1024 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tasks</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tasks">
+<meta name="theme-color" content="#f5f6f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131513" media="(prefers-color-scheme: dark)">
+<style>
+:root{--bg:#f5f6f4;--card:#fff;--ink:#17201b;--mute:#647069;--line:#e1e5e2;--acc:#1f7a52;--accbg:#e4f2ea;--warn:#9a5b00;--warnbg:#fff2d9;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#131513;--card:#1d201e;--ink:#eef1ee;--mute:#9aa59f;--line:#30352f;--acc:#5cc894;--accbg:#1d3328;--warn:#f0bd62;--warnbg:#3a2e16;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 84px)}
+h1{font-size:24px;margin:4px 0 12px}h2{font-size:15px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.win{background:var(--accbg);border-color:var(--acc)}
+.warn{background:var(--warnbg);border-color:var(--warn)}
+.mute{color:var(--mute);font-size:13px}
+.big{font-size:21px;font-weight:700}
+.row{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line);padding:4px 0}
+.row:first-of-type{border-top:0}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.row.top{align-items:flex-start;padding:10px 0}.row.top>input{margin-top:8px}
+.done .title{text-decoration:line-through;color:var(--mute)}
+input,select,button,textarea{font:inherit;color:inherit}
+input[type=text],input[type=number],input[type=time],input[type=date],select{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:40px;max-width:100%}
+input[type=text]{width:100%}
+input[type=number]{width:76px}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none;margin:0}
+input:disabled,select:disabled{opacity:.6}
+button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
+button.sm{font-size:13px;min-height:34px;padding:4px 9px}
+button.on{border-color:var(--acc);background:var(--accbg)}
+button:disabled{opacity:.45;cursor:default}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--mute);margin-left:4px;white-space:nowrap}
+.tag.c{color:var(--bad);border-color:var(--bad)}
+.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .7s ease}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.field{margin:8px 0}.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;max-width:100px;border:0;border-radius:0;background:none;font-size:12px;min-height:54px;padding:4px 0;color:var(--mute)}
+nav button.on{color:var(--acc);font-weight:700;background:var(--accbg)}
+#toast{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 70px);max-width:520px;margin:0 auto;background:var(--acc);color:var(--card);border-radius:14px;padding:16px;text-align:center;font-weight:700;transform:translateY(20px);opacity:0;pointer-events:none;transition:.3s;z-index:9}
+#toast.show{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app">Loading…</main>
+<nav id="nav" aria-label="Screens"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script id="core">
+/* ===== Core logic. No screen code here; every function takes "now" (ms) so it can be tested. ===== */
+var Core = (function () {
+  'use strict';
+  var TIERS = ['C', 'P', 'F'];
+  var clone = function (o) { return JSON.parse(JSON.stringify(o)); };
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+
+  /* ----- dates ("YYYY-MM-DD" strings, never the phone's time zone) ----- */
+  function toUTC(d) { var a = d.split('-'); return Date.UTC(+a[0], a[1] - 1, +a[2]); }
+  function addDays(d, n) { return new Date(toUTC(d) + n * 864e5).toISOString().slice(0, 10); }
+  function diffDays(a, b) { return Math.round((toUTC(b) - toUTC(a)) / 864e5); }
+  function dow(d) { return new Date(toUTC(d)).getUTCDay(); }
+  function mondayOf(d) { return addDays(d, -((dow(d) + 6) % 7)); }
+  var fmts = {};
+  function wall(tz, ms) {
+    var f = fmts[tz] || (fmts[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }));
+    var p = {};
+    f.formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    var h = p.hour === '24' ? '00' : p.hour;
+    return p.year + '-' + p.month + '-' + p.day + 'T' + h + ':' + p.minute;
+  }
+
+  /* ----- settings (versioned, so changes never apply mid-period) ----- */
+  function defaults() {
+    return {
+      daily: {
+        tz: 'America/Chicago', cutoff: '18:00', winAhead: 30, winNew: 120,
+        levels: [
+          { name: 'Good day', p: 0, f: 0, r: 50 },
+          { name: 'Great day', p: 50, f: 0, r: 70 },
+          { name: 'Excellent day', p: 80, f: 50, r: 90 }
+        ]
+      },
+      weekly: { open: '17:00', auto: '23:59', groupC: 80, groupR: 70 },
+      template: [
+        { id: 'w1', name: 'Solid week', reward: '', p: 50, f: 0, days: { on: false, mode: 'days', n: 3, L: 1 } },
+        { id: 'w2', name: 'Strong week', reward: '', p: 70, f: 30, days: { on: false, mode: 'days', n: 4, L: 1 } },
+        { id: 'w3', name: 'Stellar week', reward: '', p: 90, f: 60, days: { on: false, mode: 'days', n: 5, L: 2 } }
+      ]
+    };
+  }
+  function versionAt(list, key) {
+    var best = list[0];
+    for (var i = 0; i < list.length; i++) if (list[i].from <= key) best = list[i];
+    return best.c;
+  }
+  function latest(list) { return list[list.length - 1].c; }
+  function setVersion(list, from, c) {
+    while (list.length && list[list.length - 1].from >= from) list.pop();
+    list.push({ from: from, c: c });
+  }
+  function dcfg(S, d) { return versionAt(S.daily, d); }
+  function wcfg(S, k) { return versionAt(S.weekly, k); }
+  /* current time in the zone that is in force right now */
+  function nowWall(S, now) {
+    for (var i = S.daily.length - 1; i > 0; i--) {
+      var w = wall(S.daily[i].c.tz, now);
+      if (S.daily[i].from <= w.slice(0, 10)) return w;
+    }
+    return wall(S.daily[0].c.tz, now);
+  }
+  function today(S, now) { return nowWall(S, now).slice(0, 10); }
+
+  function init(now) {
+    var def = defaults(), t = wall(def.daily.tz, now).slice(0, 10), k = mondayOf(t);
+    var S = {
+      v: 1, start: t, week: k, lastDay: t, countedThrough: addDays(t, -1),
+      daily: [{ from: '0000-00-00', c: def.daily }], weekly: [{ from: '0000-00-00', c: def.weekly }],
+      template: def.template, routines: [], days: {}, weeks: {}, log: [], lastBackup: null, unseen: null, nid: 1
+    };
+    week(S, k).levels = clone(S.template);
+    return S;
+  }
+  function newId(S) { return 't' + (S.nid++); }
+  function day(S, d) { return S.days[d] || (S.days[d] = { tasks: [], gone: {}, rdone: {} }); }
+  function peek(S, d) { return S.days[d] || { tasks: [], gone: {}, rdone: {} }; }
+  function week(S, k) { return S.weeks[k] || (S.weeks[k] = { tasks: [], levels: null, locked: false, result: null }); }
+
+  /* brand new install: nothing locked or checked yet, so setup changes apply at once */
+  function isFresh(S, now) {
+    if (today(S, now) !== S.start || (S.days[S.start] && S.days[S.start].lock)) return false;
+    var checked = Object.keys(S.days).some(function (d) {
+      var x = S.days[d];
+      return x.tasks.some(function (t) { return t.done; }) || Object.keys(x.rdone).length;
+    });
+    return !checked && !Object.keys(S.weeks).some(function (k) {
+      var w = S.weeks[k];
+      return w.locked || w.result || w.tasks.some(function (t) { return t.done; });
+    });
+  }
+
+  /* ----- routines ----- */
+  function routinesOn(S, d) {
+    var wd = dow(d);
+    return S.routines.filter(function (r) {
+      if (d < r.sched[0].from || (r.to && d >= r.to)) return false;
+      var days = r.sched[0].days;
+      r.sched.forEach(function (s) { if (s.from <= d) days = s.days; });
+      return days.indexOf(wd) >= 0;
+    });
+  }
+  function addRoutine(S, title, days, from) {
+    var r = { id: newId(S), title: title, sched: [{ from: from, days: days.slice() }], to: null };
+    S.routines.push(r); return r;
+  }
+  function setRoutineDays(S, r, days, from) {
+    while (r.sched.length && r.sched[r.sched.length - 1].from >= from) r.sched.pop();
+    r.sched.push({ from: from, days: days.slice() });
+  }
+
+  /* ----- locking and closing of days ----- */
+  function pastCutoff(S, d, now) {
+    var w = nowWall(S, now), t = w.slice(0, 10);
+    return d < t || (d === t && w.slice(11) >= dcfg(S, d).cutoff);
+  }
+  function lockInfo(S, d, now) {
+    var t = today(S, now), x = peek(S, d);
+    if (d < t) return { locked: true, why: 'past' };
+    if (d > t) return { locked: false };
+    if (x.lock) return { locked: true, why: 'you locked it' };
+    if (pastCutoff(S, d, now)) return { locked: true, why: 'past the ' + dcfg(S, d).cutoff + ' cutoff' };
+    if (x.winStart) {
+      var left = x.winStart + x.winMin * 60000 - now;
+      if (left <= 0) return { locked: true, why: 'the ' + x.winMin + '-minute window ended' };
+      return { locked: false, minutesLeft: Math.ceil(left / 60000) };
+    }
+    return { locked: false };
+  }
+  function isClosed(S, d, now) {
+    if (d < S.start) return true;
+    if (!pastCutoff(S, d, now) || routinesOn(S, d).length) return false;
+    var x = peek(S, d);
+    if (x.tasks.some(function (t) { return t.done; })) return false;
+    return !(x.tasks.length && (x.added || x.lock));
+  }
+
+  /* call before adding: returns false if the day is locked; starts the window on the day itself */
+  function openForAdding(S, d, now) {
+    if (d < today(S, now) || lockInfo(S, d, now).locked) return false;
+    var x = day(S, d), c = dcfg(S, d);
+    if (d > today(S, now)) x.ahead = true;
+    else if (!x.winStart) { x.winStart = now; x.winMin = x.ahead ? c.winAhead : c.winNew; }
+    x.added = true;
+    return true;
+  }
+  function addDaily(S, d, title, tier, now) {
+    if (!openForAdding(S, d, now)) return null;
+    var t = { id: newId(S), title: title, tier: tier, done: false, carried: false, orig: null, pc: 0 };
+    day(S, d).tasks.push(t); return t;
+  }
+  function removeDaily(S, d, id, now) {
+    if (lockInfo(S, d, now).locked) return false;
+    var x = day(S, d);
+    x.tasks = x.tasks.filter(function (t) { return t.id !== id; });
+    x.gone[id] = true; return true;
+  }
+  function postponeDaily(S, d, id, now) {
+    if (lockInfo(S, d, now).locked) return false;
+    var x = day(S, d), t = x.tasks.filter(function (q) { return q.id === id; })[0];
+    if (!t || !t.carried || t.done) return false;
+    var next = day(S, addDays(d, 1));
+    removeDaily(S, d, id, now);
+    delete next.gone[id];
+    if (!next.tasks.some(function (q) { return q.id === id; })) {
+      var c = clone(t); c.pc++; next.tasks.push(c);
+    }
+    return true;
+  }
+  /* make day d+1 agree with what is unfinished on day d */
+  function syncCarry(S, d) {
+    var x = S.days[d];
+    if (!x || !x.tasks.length) return;
+    var n = day(S, addDays(d, 1));
+    x.tasks.forEach(function (t) {
+      var ex = n.tasks.filter(function (q) { return q.id === t.id; })[0];
+      if (t.done) {
+        if (ex && ex.carried && !ex.done) n.tasks.splice(n.tasks.indexOf(ex), 1);
+      } else if (!ex && !n.gone[t.id]) {
+        n.tasks.push({ id: t.id, title: t.title, tier: t.tier, done: false, carried: true, orig: t.orig || d, pc: t.pc + 1 });
+      }
+    });
+  }
+
+  /* ----- checking off ----- */
+  function canCheck(S, d, now) {
+    var t = today(S, now);
+    return d >= S.start && (d === t || d === addDays(t, -1));
+  }
+  function toggleDaily(S, d, id, now) {
+    if (!canCheck(S, d, now)) return false;
+    var t = peek(S, d).tasks.filter(function (q) { return q.id === id; })[0];
+    if (!t) return false;
+    t.done = !t.done;
+    if (d < today(S, now)) syncCarry(S, d);
+    return true;
+  }
+  function toggleRoutine(S, d, id, now) {
+    if (!canCheck(S, d, now) || !routinesOn(S, d).some(function (r) { return r.id === id; })) return false;
+    var x = day(S, d);
+    if (x.rdone[id]) delete x.rdone[id]; else x.rdone[id] = true;
+    return true;
+  }
+  function canToggleWeekly(S, t, now) {
+    return !t.done || t.done >= addDays(today(S, now), -1);
+  }
+  function toggleWeekly(S, id, now) {
+    var t = week(S, S.week).tasks.filter(function (q) { return q.id === id; })[0];
+    if (!t || !canToggleWeekly(S, t, now)) return false;
+    t.done = t.done ? null : today(S, now);
+    return true;
+  }
+
+  /* ----- weekly tasks ----- */
+  function editableWeek(S, k) { return k === S.week ? !week(S, k).locked : k === addDays(S.week, 7); }
+  function addWeekly(S, k, title, tier, repeat) {
+    if (!editableWeek(S, k)) return null;
+    var t = { id: newId(S), title: title, tier: tier, repeat: !!repeat, done: null, carried: false, orig: null, pc: 0, req: [] };
+    week(S, k).tasks.push(t); return t;
+  }
+  function removeWeekly(S, k, id) {
+    if (!editableWeek(S, k)) return false;
+    var w = week(S, k);
+    w.tasks = w.tasks.filter(function (t) { return t.id !== id; }); return true;
+  }
+  function postponeWeekly(S, id) {
+    var w = week(S, S.week), t = w.tasks.filter(function (q) { return q.id === id; })[0];
+    if (w.locked || !t || !t.carried || t.done) return false;
+    var n = week(S, addDays(S.week, 7));
+    removeWeekly(S, S.week, id);
+    if (!n.tasks.some(function (q) { return q.id === id; })) { var c = clone(t); c.pc++; n.tasks.push(c); }
+    return true;
+  }
+  function levelsFor(S, k) { var w = S.weeks[k]; return (w && w.levels) || S.template; }
+
+  /* ----- scoring ----- */
+  function dayStats(S, d) {
+    var x = peek(S, d), s = { C: [0, 0], P: [0, 0], F: [0, 0], R: [0, 0] };
+    x.tasks.forEach(function (t) { s[t.tier][1]++; if (t.done) s[t.tier][0]++; });
+    routinesOn(S, d).forEach(function (r) { s.R[1]++; if (x.rdone[r.id]) s.R[0]++; });
+    return s;
+  }
+  function meets(pair, pct) { return pair[1] === 0 || pair[0] * 100 >= pct * pair[1]; }
+  /* highest daily level index reached, or -1 */
+  function dayLevel(S, d, now) {
+    if (d > today(S, now) || isClosed(S, d, now)) return -1;
+    var s = dayStats(S, d), best = -1;
+    if (s.C[0] + s.P[0] + s.F[0] + s.R[0] === 0) return -1;
+    dcfg(S, d).levels.forEach(function (l, i) {
+      if (s.C[0] === s.C[1] && meets(s.P, l.p) && meets(s.F, l.f) && meets(s.R, l.r)) best = i;
+    });
+    return best;
+  }
+  /* the Friday-to-Thursday block that belongs to week k (k is that week's Monday) */
+  function block(k) { var a = []; for (var i = -3; i <= 3; i++) a.push(addDays(k, i)); return a; }
+  function group(S, k, now) {
+    var g = { cd: 0, ct: 0, rd: 0, rt: 0, from: addDays(k, -3), to: addDays(k, 3) };
+    block(k).forEach(function (d) {
+      if (d < S.start || isClosed(S, d, now)) return;
+      var s = dayStats(S, d);
+      g.cd += s.C[0]; g.ct += s.C[1]; g.rd += s.R[0]; g.rt += s.R[1];
+    });
+    var c = wcfg(S, k);
+    g.needC = c.groupC; g.needR = c.groupR;
+    g.has = g.ct + g.rt > 0;
+    g.ok = g.has && meets([g.cd, g.ct], g.needC) && meets([g.rd, g.rt], g.needR);
+    return g;
+  }
+  /* calendar days fully ended before date "upto" and not used by an earlier week */
+  function countedDays(S, upto, now) {
+    var a = [], d = addDays(S.countedThrough, 1);
+    if (d < S.start) d = S.start;
+    for (; d < upto; d = addDays(d, 1)) if (!isClosed(S, d, now)) a.push(d);
+    return a;
+  }
+  function weekEval(S, k, now, upto) {
+    var w = week(S, k), g = group(S, k, now), s = { C: [0, 0], P: [0, 0], F: [0, 0] };
+    w.tasks.forEach(function (t) { s[t.tier][1]++; if (t.done) s[t.tier][0]++; });
+    if (g.has) { s.C[1]++; if (g.ok) s.C[0]++; }
+    var any = g.ok || w.tasks.some(function (t) { return t.done; });
+    var ended = countedDays(S, upto || today(S, now), now);
+    var dl = ended.map(function (d) { return dayLevel(S, d, now); });
+    var reached = -1;
+    var levels = levelsFor(S, k).map(function (l, i) {
+      var tied = w.tasks.filter(function (t) { return t.req.indexOf(l.id) >= 0; });
+      var tiedDone = tied.filter(function (t) { return t.done; }).length;
+      var days = null;
+      if (l.days.on) {
+        var n = dl.filter(function (v) { return v >= l.days.L - 1; }).length;
+        days = { have: n, ended: ended.length, mode: l.days.mode, need: l.days.n, L: l.days.L };
+        days.ok = l.days.mode === 'pct' ? ended.length > 0 && n * 100 >= l.days.n * ended.length : n >= l.days.n;
+      }
+      var ok = any && s.C[0] === s.C[1] && meets(s.P, l.p) && meets(s.F, l.f) && tiedDone === tied.length && (!days || days.ok);
+      if (ok) reached = i;
+      return { l: l, ok: ok, tied: [tiedDone, tied.length], days: days };
+    });
+    return { stats: s, group: g, levels: levels, reached: reached, ended: ended };
+  }
+
+  /* ----- ending the week ----- */
+  function openWall(S, k) { return addDays(k, 4) + 'T' + wcfg(S, k).open; }
+  function autoWall(S, k) {
+    var a = wcfg(S, k).auto;
+    return a === '23:59' ? addDays(k, 7) + 'T00:00' : addDays(k, 6) + 'T' + a;
+  }
+  function canEnd(S, now) {
+    var w = nowWall(S, now);
+    return w >= openWall(S, S.week) && w < autoWall(S, S.week);
+  }
+  function endWeek(S, moment, auto, now) {
+    var k = S.week, nk = addDays(k, 7), w = week(S, k), upto = moment.slice(0, 10);
+    var ev = weekEval(S, k, now, upto), top = ev.reached >= 0 ? ev.levels[ev.reached].l : null;
+    w.levels = clone(levelsFor(S, k));
+    w.result = { level: ev.reached, name: top ? top.name : null, reward: top ? top.reward : null, at: moment, auto: auto, stats: ev.stats, group: ev.group, days: ev.ended.length };
+    var n = week(S, nk);
+    if (!n.levels) n.levels = clone(S.template);
+    w.tasks.forEach(function (t) {
+      if ((t.done && !t.repeat) || n.tasks.some(function (q) { return q.id === t.id; })) return;
+      var c = clone(t);
+      if (t.done) { c.carried = false; c.orig = null; }
+      else { c.carried = true; c.orig = t.orig || k; c.pc++; }
+      c.done = null;
+      n.tasks.push(c);
+    });
+    var last = addDays(upto, -1);
+    if (last > S.countedThrough) S.countedThrough = last;
+    S.week = nk; S.unseen = k;
+  }
+  function endNow(S, now) {
+    catchUp(S, now);
+    if (!canEnd(S, now)) return false;
+    endWeek(S, nowWall(S, now), false, now);
+    return true;
+  }
+  /* process everything that should have happened while the app was closed */
+  function catchUp(S, now) {
+    var changed = false, t = today(S, now);
+    while (S.lastDay < t) { syncCarry(S, S.lastDay); S.lastDay = addDays(S.lastDay, 1); changed = true; }
+    while (nowWall(S, now) >= autoWall(S, S.week)) { endWeek(S, autoWall(S, S.week), true, now); changed = true; }
+    return changed;
+  }
+
+  return { TIERS: TIERS, clone: clone, addDays: addDays, diffDays: diffDays, dow: dow, mondayOf: mondayOf, wall: wall, nowWall: nowWall, today: today,
+    defaults: defaults, latest: latest, setVersion: setVersion, dcfg: dcfg, wcfg: wcfg, init: init, day: day, peek: peek, week: week, isFresh: isFresh,
+    routinesOn: routinesOn, addRoutine: addRoutine, setRoutineDays: setRoutineDays, lockInfo: lockInfo, isClosed: isClosed, openForAdding: openForAdding,
+    addDaily: addDaily, removeDaily: removeDaily, postponeDaily: postponeDaily, canCheck: canCheck, toggleDaily: toggleDaily, toggleRoutine: toggleRoutine,
+    canToggleWeekly: canToggleWeekly, toggleWeekly: toggleWeekly, editableWeek: editableWeek, addWeekly: addWeekly, removeWeekly: removeWeekly,
+    postponeWeekly: postponeWeekly, levelsFor: levelsFor, dayStats: dayStats, dayLevel: dayLevel, block: block, group: group, countedDays: countedDays,
+    weekEval: weekEval, openWall: openWall, autoWall: autoWall, canEnd: canEnd, endNow: endNow, catchUp: catchUp };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+
+<script id="ui">
+(function () {
+  'use strict';
+  var C = Core, KEY = 'tasktrack.v1', app = document.getElementById('app');
+  var TIER = { C: 'Crucial', P: 'Preferable', F: 'Flexible', R: 'Routine' };
+  var DN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var S, notice = '', readOnly = false, lastBars = {}, drafts = {}, form = null;
+  var ui = { tab: 'home', yesterday: false, planDate: null, nextWeek: false };
+
+  /* ----- storage ----- */
+  function load() {
+    var raw = null;
+    try { raw = localStorage.getItem(KEY); }
+    catch (e) { readOnly = true; notice = 'This browser is blocking storage, so nothing will be saved.'; }
+    if (raw) {
+      try { var o = JSON.parse(raw); if (!valid(o)) throw new Error('bad'); return o; }
+      catch (e) {
+        try { localStorage.setItem(KEY + '.damaged', raw); } catch (e2) { readOnly = true; }
+        notice = 'Saved data could not be read. A copy was kept. Import your latest backup in Settings.';
+      }
+    }
+    return C.init(Date.now());
+  }
+  function save() {
+    if (readOnly) return;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); }
+    catch (e) { notice = 'Could not save (storage full or blocked). Export a backup now.'; }
+  }
+  function valid(o) {
+    return !!(o && o.v === 1 && Array.isArray(o.daily) && o.daily.length && Array.isArray(o.weekly) && o.weekly.length &&
+      Array.isArray(o.template) && Array.isArray(o.routines) && o.days && o.weeks && o.week && o.start);
+  }
+
+  /* ----- helpers ----- */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  function nice(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }); }
+  function pct(a, b) { return b ? Math.floor(a * 100 / b) : 100; }
+  function bar(key, value) {
+    return '<div class="bar" role="progressbar" aria-valuenow="' + value + '" aria-valuemin="0" aria-valuemax="100"><i data-bar="' + esc(key) + '" data-v="' + value + '"></i></div>';
+  }
+  function tag(t) { return '<span class="tag' + (t === 'C' ? ' c' : '') + '">' + TIER[t] + '</span>'; }
+  function btn(act, label, extra, cls) { return '<button type="button" class="' + (cls || '') + '" data-act="' + act + '" ' + (extra || '') + '>' + label + '</button>'; }
+  function tierSelect(attrs, value, routine) {
+    var list = routine ? ['C', 'P', 'F', 'R'] : ['C', 'P', 'F'];
+    return '<select aria-label="Tier" ' + attrs + '>' + list.map(function (t) { return '<option value="' + t + '"' + (t === value ? ' selected' : '') + '>' + TIER[t] + '</option>'; }).join('') + '</select>';
+  }
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 3800);
+  }
+  function dayProgress(d, now) {
+    var s = C.dayStats(S, d), done = s.C[0] + s.P[0] + s.F[0] + s.R[0], total = s.C[1] + s.P[1] + s.F[1] + s.R[1];
+    return { s: s, done: done, total: total, level: C.dayLevel(S, d, now) };
+  }
+  /* how close a level is: average of its requirements, capped at 100 each */
+  function closeness(stats, l, extra) {
+    var parts = [];
+    var add = function (have, need) { parts.push(need <= 0 ? 1 : Math.min(1, have / need)); };
+    if (stats.C[1]) add(stats.C[0], stats.C[1]);
+    if (stats.P[1] && l.p) add(stats.P[0] * 100, l.p * stats.P[1]);
+    if (stats.F[1] && l.f) add(stats.F[0] * 100, l.f * stats.F[1]);
+    (extra || []).forEach(function (e) { add(e[0], e[1]); });
+    if (!parts.length) return 0;
+    return Math.floor(parts.reduce(function (a, b) { return a + b; }, 0) * 100 / parts.length);
+  }
+
+  /* ----- pieces shared by screens ----- */
+  function dayLevelsCard(d, now, title) {
+    var p = dayProgress(d, now), cfg = C.dcfg(S, d), rw = rewards(d);
+    var h = '<div class="card' + (p.level >= 0 ? ' win' : '') + '"><h2>' + title + '</h2>';
+    h += '<div class="big">' + (p.level >= 0 ? esc(cfg.levels[p.level].name) + ' reached' : p.done + ' of ' + p.total + ' done') + '</div>';
+    if (p.level >= 0 && rw[p.level]) h += '<div>Reward: ' + esc(rw[p.level]) + '</div>';
+    h += bar('day' + d, p.total ? pct(p.done, p.total) : 0);
+    cfg.levels.forEach(function (l, i) {
+      var ok = i <= p.level, v = p.total ? (ok ? 100 : closeness(p.s, l, p.s.R[1] && l.r ? [[p.s.R[0] * 100, l.r * p.s.R[1]]] : [])) : 0;
+      if (!ok && v === 100 && !p.done) v = 0;
+      h += '<div class="mute">' + (ok ? '✓ ' : '') + esc(l.name) + (rw[i] ? ' · ' + esc(rw[i]) : '') + ' — all Crucial, ' + l.p + '% Pref., ' + l.f + '% Flex., ' + l.r + '% Routine</div>' + bar('dl' + d + i, v);
+    });
+    return h + '</div>';
+  }
+  function rewards(d) {
+    var n = C.dcfg(S, d).levels.length, out = [], keys = Object.keys(S.days).filter(function (k) { return k <= d && S.days[k].rw; }).sort().reverse();
+    for (var i = 0; i < n; i++) {
+      out[i] = '';
+      for (var j = 0; j < keys.length; j++) if (S.days[keys[j]].rw[i] != null) { out[i] = S.days[keys[j]].rw[i]; break; }
+    }
+    return out;
+  }
+  function daysText(x) {
+    return x.have + ' of ' + x.ended + ' ended days at ' + esc(C.dcfg(S, C.today(S, Date.now())).levels[Math.min(x.L, 3) - 1] ? C.dcfg(S, C.today(S, Date.now())).levels[Math.min(x.L, 3) - 1].name : 'level ' + x.L) +
+      '+ (need ' + x.need + (x.mode === 'pct' ? '%' : ' days') + ')';
+  }
+  function weekCard(now) {
+    var ev = C.weekEval(S, S.week, now), top = ev.reached >= 0 ? ev.levels[ev.reached].l : null;
+    var h = '<div class="card' + (top ? ' win' : '') + '"><h2>This week (' + nice(S.week) + ')</h2>';
+    if (top) h += '<div class="big">' + esc(top.name) + ' reached</div>' + (top.reward ? '<div>Reward: ' + esc(top.reward) + '</div>' : '');
+    ev.levels.forEach(function (x) {
+      var extra = [];
+      if (x.tied[1]) extra.push([x.tied[0], x.tied[1]]);
+      if (x.days) extra.push(x.days.mode === 'pct' ? [x.days.have * 100, x.days.need * x.days.ended || 1] : [x.days.have, x.days.need]);
+      var none = !ev.group.ok && !C.week(S, S.week).tasks.some(function (t) { return t.done; });
+      var v = x.ok ? 100 : closeness(ev.stats, x.l, extra);
+      if (none && v === 100) v = 0;
+      h += '<div>' + (x.ok ? '✓ ' : '') + esc(x.l.name) + (x.l.reward ? ' · ' + esc(x.l.reward) : '') + '</div><div class="mute">All Crucial, ' + x.l.p + '% Pref., ' + x.l.f + '% Flex.' +
+        (x.tied[1] ? ', tied tasks ' + x.tied[0] + '/' + x.tied[1] : '') + (x.days ? ', ' + daysText(x.days) : '') + '</div>' + bar('wk' + x.l.id, v);
+    });
+    if (!ev.levels.length) h += '<div class="mute">No weekly reward levels. Add one on the Week screen.</div>';
+    return h + '</div>';
+  }
+  function groupCard(now) {
+    var g = C.group(S, S.week, now);
+    var h = '<div class="card' + (g.ok ? ' win' : '') + '"><h2>Daily Crucial group ' + (g.ok ? '✓ complete' : '') + '</h2><div class="mute">' + nice(g.from) + ' to ' + nice(g.to) + ' · counts as one weekly Crucial task</div>';
+    if (!g.has) return h + '<div class="mute">No daily Crucial or routine tasks in this block yet, so it is not counted.</div></div>';
+    h += '<div>Daily Crucial: ' + g.cd + '/' + g.ct + ' (' + pct(g.cd, g.ct) + '%, need ' + g.needC + '%)</div>' + bar('gc', pct(g.cd, g.ct));
+    h += '<div>Routines: ' + g.rd + '/' + g.rt + ' (' + pct(g.rd, g.rt) + '%, need ' + g.needR + '%)</div>' + bar('gr', pct(g.rd, g.rt));
+    return h + '</div>';
+  }
+  function resultCard(k) {
+    var r = S.weeks[k] && S.weeks[k].result;
+    if (!r) return '';
+    return '<div class="card' + (r.name ? ' win' : '') + '"><h2>Week of ' + nice(k) + ' ended' + (r.auto ? ' automatically' : '') + '</h2>' +
+      (r.name ? '<div class="big">' + esc(r.name) + '</div><div>' + (r.reward ? 'Reward: ' + esc(r.reward) : '') + '</div>' : '<div>No reward level this time.</div>') +
+      (S.unseen === k ? '<div style="margin-top:8px">' + btn('seen', 'OK', '', 'sm') + '</div>' : '') + '</div>';
+  }
+  function lastResultKey() { return Object.keys(S.weeks).filter(function (k) { return S.weeks[k].result; }).sort().pop(); }
+  function endButton(now) {
+    var ok = C.canEnd(S, now), o = C.openWall(S, S.week);
+    return '<div class="card">' + btn('end', 'End week', ok ? '' : 'disabled', 'pri') +
+      '<div class="mute">' + (ok ? 'Final once pressed.' : 'Opens ' + nice(o.slice(0, 10)) + ' at ' + o.slice(11) + '.') + ' Ends by itself Sunday ' + C.wcfg(S, S.week).auto + '.</div></div>';
+  }
+  function dailyRow(d, t, now) {
+    var lk = C.lockInfo(S, d, now).locked, can = C.canCheck(S, d, now);
+    return '<div class="row' + (t.done ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="chk" data-d="' + d + '" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + (can ? '' : ' disabled') + '>' +
+      '<div class="grow"><span class="title">' + esc(t.title) + '</span>' + tag(t.tier) + (t.carried ? '<div class="mute">Originally due ' + nice(t.orig) + '</div>' : '') + '</div>' +
+      (t.carried && !lk && !t.done ? btn('ppd', 'Postpone', 'data-d="' + d + '" data-id="' + esc(t.id) + '"', 'sm') + btn('rmd', 'Remove', 'data-d="' + d + '" data-id="' + esc(t.id) + '"', 'sm') : '') +
+      btn('rename', '✎', 'aria-label="Rename" data-kind="d" data-d="' + d + '" data-id="' + esc(t.id) + '"', 'sm') + '</div>';
+  }
+  function weeklyCheckRow(t, now) {
+    return '<div class="row' + (t.done ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="wchk" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + (C.canToggleWeekly(S, t, now) ? '' : ' disabled') + '>' +
+      '<div class="grow"><span class="title">' + esc(t.title) + '</span>' + tag(t.tier) + (t.carried ? '<div class="mute">Originally due week of ' + nice(t.orig) + '</div>' : '') + '</div></div>';
+  }
+
+  /* ----- screens ----- */
+  var screens = {
+    home: function (now) {
+      var t = C.today(S, now), h = '<h1>' + nice(t) + '</h1>';
+      var last = lastResultKey();
+      if (last) h += resultCard(last);
+      h += dayLevelsCard(t, now, 'Today') + weekCard(now);
+      var won = C.peek(S, t).tasks.filter(function (x) { return x.done; }).map(function (x) { return x.title; })
+        .concat(C.routinesOn(S, t).filter(function (r) { return C.peek(S, t).rdone[r.id]; }).map(function (r) { return r.title; }))
+        .concat(C.week(S, S.week).tasks.filter(function (x) { return x.done; }).map(function (x) { return x.title + ' (week)'; }));
+      if (won.length) h += '<div class="card"><h2>Completed</h2>' + won.map(function (w) { return '<div>✓ ' + esc(w) + '</div>'; }).join('') + '</div>';
+      var undone = C.peek(S, t).tasks.filter(function (x) { return !x.done && x.tier === 'C'; });
+      var wundone = C.week(S, S.week).tasks.filter(function (x) { return !x.done && x.tier === 'C'; });
+      var g = C.group(S, S.week, now);
+      h += '<div class="card"><h2>Crucial still to do</h2>' +
+        (undone.length + wundone.length ? undone.map(function (x) { return dailyRow(t, x, now); }).join('') + wundone.map(function (x) { return weeklyCheckRow(x, now); }).join('') : '<div class="mute">Nothing crucial left.</div>') +
+        (g.has && !g.ok ? '<div class="mute">Daily Crucial group not complete yet.</div>' : '') + '</div>';
+      h += groupCard(now);
+      var ev = C.weekEval(S, S.week, now), dl = C.dcfg(S, t).levels;
+      var counts = ev.ended.map(function (d) { return C.dayLevel(S, d, now); });
+      h += '<div class="card"><h2>Days at level this week</h2><div class="mute">' + ev.ended.length + ' ended days so far (today counts once it is over)</div>' +
+        dl.map(function (l, i) { return '<div>' + esc(l.name) + ' or higher: ' + counts.filter(function (v) { return v >= i; }).length + '</div>'; }).join('') + '</div>';
+      if (C.canEnd(S, now)) h += endButton(now);
+      if (C.diffDays(S.lastBackup || S.start, t) >= 7) h += '<div class="card warn"><h2>Back up now</h2><div>Your data lives only on this device.</div>' + btn('export', 'Export backup', '', 'pri') + '</div>';
+      return h;
+    },
+
+    today: function (now) {
+      var t = C.today(S, now), y = C.addDays(t, -1), d = ui.yesterday && y >= S.start ? y : t;
+      var h = '<h1>' + (d === t ? 'Today' : 'Yesterday') + '</h1>';
+      if (y >= S.start) h += '<div class="flex" style="margin-bottom:12px">' + btn('day', 'Today', 'data-v="0"', d === t ? 'on' : '') + btn('day', 'Yesterday', 'data-v="1"', d === y ? 'on' : '') + '</div>';
+      var lk = C.lockInfo(S, d, now), x = C.peek(S, d), rs = C.routinesOn(S, d);
+      h += '<div class="card"><div class="mute">' + nice(d) + ' · ' + (C.isClosed(S, d, now) ? 'Closed day (not counted)' : lk.locked ? 'Task list locked (' + lk.why + ')' : lk.minutesLeft ? 'Open for ' + lk.minutesLeft + ' more min' : 'Open until ' + C.dcfg(S, d).cutoff) + '</div>';
+      h += x.tasks.map(function (q) { return dailyRow(d, q, now); }).join('');
+      h += rs.map(function (r) {
+        var on = !!x.rdone[r.id];
+        return '<div class="row' + (on ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="rchk" data-d="' + d + '" data-id="' + esc(r.id) + '"' + (on ? ' checked' : '') + '><div class="grow"><span class="title">' + esc(r.title) + '</span><span class="tag">Routine</span></div></div>';
+      }).join('');
+      if (!x.tasks.length && !rs.length) h += '<p class="mute">Nothing on this day.</p>';
+      if (!lk.locked) h += '<div class="flex">' + btn('goplan', 'Add or edit', 'data-d="' + d + '"') + btn('lockday', 'Lock today now') + '</div>';
+      h += '</div>' + dayLevelsCard(d, now, 'Progress');
+      var wt = C.week(S, S.week).tasks.filter(function (q) { return !q.done || q.done === t; });
+      if (d === t && wt.length) h += '<div class="card"><h2>Weekly tasks</h2>' + wt.map(function (q) { return weeklyCheckRow(q, now); }).join('') + '</div>';
+      return h;
+    },
+
+    week: function (now) {
+      var nk = C.addDays(S.week, 7), k = ui.nextWeek ? nk : S.week, w = C.week(S, k), ed = C.editableWeek(S, k), cur = k === S.week;
+      var levels = C.levelsFor(S, k);
+      var h = '<h1>Week of ' + nice(k) + '</h1><div class="flex" style="margin-bottom:12px">' + btn('wk', 'Current', 'data-v="0"', cur ? 'on' : '') + btn('wk', 'Next week', 'data-v="1"', cur ? '' : 'on') + '</div>';
+      var last = lastResultKey();
+      if (cur && last && S.unseen === last) h += resultCard(last);
+      h += '<div class="card"><h2>Tasks ' + (w.locked ? '<span class="tag">Locked</span>' : '') + '</h2>';
+      w.tasks.forEach(function (t) {
+        var id = 'data-id="' + esc(t.id) + '"';
+        h += '<div class="row top' + (t.done ? ' done' : '') + '">';
+        if (cur) h += '<input type="checkbox" aria-label="Done" data-act="wchk" ' + id + (t.done ? ' checked' : '') + (C.canToggleWeekly(S, t, now) ? '' : ' disabled') + '>';
+        h += '<div class="grow"><input type="text" class="title" aria-label="Task name" data-change="wtitle" ' + id + ' value="' + esc(t.title) + '">';
+        if (t.carried) h += '<div class="mute">Originally due week of ' + nice(t.orig) + '</div>';
+        h += '<div class="flex">' + (ed ? tierSelect('data-change="wtier" ' + id, t.tier) : tag(t.tier));
+        h += ed ? '<label class="flex mute"><input type="checkbox" data-change="wrep" ' + id + (t.repeat ? ' checked' : '') + '>repeat weekly</label>' : (t.repeat ? '<span class="tag">repeats</span>' : '');
+        if (ed && levels.length) h += '</div><div class="flex" style="margin-top:6px"><span class="mute">Needed for:</span>';
+        levels.forEach(function (l) {
+          var on = t.req.indexOf(l.id) >= 0;
+          if (ed) h += btn('tie', (on ? '✓ ' : '') + esc(l.name), id + ' data-l="' + esc(l.id) + '" aria-pressed="' + on + '"', 'sm' + (on ? ' on' : ''));
+          else if (on) h += '<span class="tag">needed for ' + esc(l.name) + '</span>';
+        });
+        if (ed && t.carried && cur) h += btn('ppw', 'Postpone', id, 'sm');
+        if (ed) h += btn('rmw', 'Remove', id, 'sm');
+        h += '</div></div></div>';
+      });
+      if (!w.tasks.length) h += '<div class="mute">No weekly tasks yet.</div>';
+      if (ed) h += '<form data-form="weekly" class="field"><input type="text" name="title" data-draft="wt" placeholder="New weekly task" aria-label="New weekly task" required><div class="flex" style="margin-top:6px">' +
+        tierSelect('name="tier" data-draft="wtier"', 'P') + '<label class="flex mute"><input type="checkbox" name="repeat" data-draft="wrep">repeat weekly</label><button class="pri">Add</button></div></form>';
+      h += '</div>';
+      h += '<div class="card"><h2>Reward levels (lowest first)</h2>';
+      levels.forEach(function (l, i) {
+        var a = 'data-change="lvl" data-l="' + esc(l.id) + '"' + (ed ? '' : ' disabled');
+        h += '<div style="border-top:' + (i ? '1px solid var(--line)' : '0') + ';padding:8px 0">' +
+          '<div class="field"><label>Level name</label><input type="text" ' + a + ' data-f="name" value="' + esc(l.name) + '"></div>' +
+          '<div class="field"><label>Reward</label><input type="text" ' + a + ' data-f="reward" placeholder="e.g. $35 dinner" value="' + esc(l.reward) + '"></div>' +
+          '<div class="flex mute">All Crucial + <input type="number" min="0" max="100" aria-label="Preferable percent" ' + a + ' data-f="p" value="' + l.p + '">% Pref. <input type="number" min="0" max="100" aria-label="Flexible percent" ' + a + ' data-f="f" value="' + l.f + '">% Flex.</div>' +
+          daysFields(l, a) + (ed ? btn('rmlvl', 'Delete level', 'data-l="' + esc(l.id) + '"', 'sm') : '') + '</div>';
+      });
+      if (ed && levels.length < 3) h += btn('addlvl', 'Add level');
+      h += '</div>';
+      if (cur && !w.locked) h += '<div class="card">' + btn('lockweek', 'Lock week', '', 'pri') + '<div class="mute">Freezes tasks, levels and rewards until the week ends.</div></div>';
+      if (cur) h += endButton(now);
+      return h;
+    },
+
+    plan: function (now) {
+      var t = C.today(S, now);
+      if (!ui.planDate || ui.planDate < t) ui.planDate = C.addDays(t, 1);
+      var d = ui.planDate, lk = C.lockInfo(S, d, now), x = C.peek(S, d), rs = C.routinesOn(S, d), ed = !lk.locked;
+      var h = '<h1>Plan</h1><div class="flex" style="margin-bottom:12px">' + btn('plan', 'Today', 'data-d="' + t + '"', d === t ? 'on' : '') + btn('plan', 'Tomorrow', 'data-d="' + C.addDays(t, 1) + '"', d === C.addDays(t, 1) ? 'on' : '') +
+        '<input type="date" aria-label="Pick a day" data-change="plandate" min="' + t + '" value="' + d + '"></div>';
+      h += '<div class="card"><h2>' + nice(d) + '</h2><div class="mute">' + (lk.locked ? 'Locked (' + lk.why + '). You can still rename.' : d > t ? 'Planning ahead: you get a ' + C.dcfg(S, d).winAhead + '-minute window that day for extras. Unfinished tasks from the day before appear after midnight.' :
+        lk.minutesLeft ? 'Open for ' + lk.minutesLeft + ' more min.' : 'Your first addition starts a ' + (x.ahead ? C.dcfg(S, d).winAhead : C.dcfg(S, d).winNew) + '-minute window (never past ' + C.dcfg(S, d).cutoff + ').') + '</div>';
+      x.tasks.forEach(function (q) {
+        var id = 'data-d="' + d + '" data-id="' + esc(q.id) + '"';
+        h += '<div class="row"><div class="grow"><input type="text" aria-label="Task name" data-change="dtitle" ' + id + ' value="' + esc(q.title) + '">' + (q.carried ? '<div class="mute">Originally due ' + nice(q.orig) + '</div>' : '') +
+          '<div class="flex">' + (ed ? tierSelect('data-change="dtier" ' + id, q.tier) : tag(q.tier)) + (ed && q.carried ? btn('ppd', 'Postpone', id, 'sm') : '') + (ed ? btn('rmd', 'Remove', id, 'sm') : '') + '</div></div></div>';
+      });
+      rs.forEach(function (r) {
+        h += '<div class="row"><div class="grow"><input type="text" aria-label="Routine name" data-change="rtitle" data-id="' + esc(r.id) + '" value="' + esc(r.title) + '"><span class="tag">Routine</span></div>' + (ed ? btn('rmr', 'Stop', 'data-id="' + esc(r.id) + '" data-d="' + d + '"', 'sm') : '') + '</div>';
+      });
+      if (!x.tasks.length && !rs.length) h += '<p class="mute">Nothing planned.</p>';
+      if (ed) {
+        h += '<form data-form="daily" class="field"><input type="text" name="title" data-draft="dt" placeholder="New task for this day" aria-label="New task" required><div class="flex" style="margin-top:6px">' + tierSelect('name="tier" data-draft="dtier" data-change="newtier"', drafts.dtier || 'P', true) + '<button class="pri">Add</button></div>';
+        if (drafts.dtier === 'R') h += '<div class="flex" style="margin-top:6px">' + DN.map(function (n, i) { return '<label class="mute"><input type="checkbox" name="wd' + i + '" data-draft="wd' + i + '"' + (drafts['wd' + i] === false ? '' : ' checked') + '> ' + n + '</label>'; }).join('') + '</div>';
+        h += '</form>';
+        if (d === t) h += btn('lockday', 'Lock today now');
+      }
+      h += '</div>';
+      var rw = rewards(d);
+      h += '<div class="card"><h2>Rewards for ' + nice(d) + '</h2>' + C.dcfg(S, d).levels.map(function (l, i) {
+        return '<div class="field"><label>' + esc(l.name) + '</label><input type="text" data-change="drw" data-i="' + i + '" value="' + esc(rw[i]) + '" placeholder="Reward"' + (ed ? '' : ' disabled') + '></div>';
+      }).join('') + '<div class="mute">Copied from the previous day until you change it.</div></div>';
+      return h;
+    },
+
+    history: function (now) {
+      var t = C.today(S, now), h = '<h1>History</h1>';
+      var tot = { C: [0, 0], P: [0, 0], F: [0, 0], R: [0, 0] }, rows = '', post = {};
+      for (var d = C.addDays(t, -1); d >= S.start; d = C.addDays(d, -1)) {
+        if (C.isClosed(S, d, now)) continue;
+        var p = dayProgress(d, now);
+        Object.keys(tot).forEach(function (k) { tot[k][0] += p.s[k][0]; tot[k][1] += p.s[k][1]; });
+        if (C.diffDays(d, t) <= 60) rows += '<div class="row"><div class="grow">' + nice(d) + '<div class="mute">' + p.done + ' of ' + p.total + ' done</div></div><div>' + (p.level >= 0 ? esc(C.dcfg(S, d).levels[p.level].name) : '—') + '</div></div>';
+      }
+      var weeks = '';
+      Object.keys(S.weeks).sort().reverse().forEach(function (k) {
+        var w = S.weeks[k];
+        if (!w.result) return;
+        w.tasks.forEach(function (q) { tot[q.tier][1]++; if (q.done) tot[q.tier][0]++; });
+        weeks += '<div class="row"><div class="grow">Week of ' + nice(k) + '<div class="mute">' + w.tasks.filter(function (q) { return q.done; }).length + ' of ' + w.tasks.length + ' tasks' + (w.result.reward ? ' · ' + esc(w.result.reward) : '') + '</div></div><div>' + (w.result.name ? esc(w.result.name) : '—') + '</div></div>';
+      });
+      [S.days, S.weeks].forEach(function (src) {
+        Object.keys(src).forEach(function (k) {
+          src[k].tasks.forEach(function (q) { if (q.pc && (!post[q.id] || q.pc > post[q.id].pc)) post[q.id] = { title: q.title, pc: q.pc }; });
+        });
+      });
+      var top = Object.keys(post).map(function (k) { return post[k]; }).sort(function (a, b) { return b.pc - a.pc; }).slice(0, 5);
+      h += '<div class="card"><h2>Weeks</h2>' + (weeks || '<div class="mute">No finished weeks yet.</div>') + '</div>';
+      h += '<div class="card"><h2>Days (last 60)</h2>' + (rows || '<div class="mute">No finished days yet.</div>') + '</div>';
+      h += '<div class="card"><h2>Completion by tier</h2>' + Object.keys(tot).map(function (k) { return '<div>' + TIER[k] + ': ' + (tot[k][1] ? pct(tot[k][0], tot[k][1]) + '% (' + tot[k][0] + '/' + tot[k][1] + ')' : '—') + '</div>' + bar('h' + k, tot[k][1] ? pct(tot[k][0], tot[k][1]) : 0); }).join('') + '</div>';
+      h += '<div class="card"><h2>Most postponed</h2>' + (top.length ? top.map(function (q) { return '<div>' + esc(q.title) + ' <span class="mute">× ' + q.pc + '</span></div>'; }).join('') : '<div class="mute">Nothing yet.</div>') + '</div>';
+      return h;
+    },
+
+    settings: function (now) {
+      if (!form) form = { daily: C.clone(C.latest(S.daily)), weekly: C.clone(C.latest(S.weekly)), template: C.clone(S.template) };
+      var fresh = C.isFresh(S, now), t = C.today(S, now);
+      var num = function (path, label, v, max) { return '<div class="field"><label>' + label + '</label><input type="number" min="0" max="' + max + '" data-change="set" data-p="' + path + '" value="' + v + '"></div>'; };
+      var time = function (path, label, v) { return '<div class="field"><label>' + label + '</label><input type="time" data-change="set" data-p="' + path + '" value="' + v + '"></div>'; };
+      var txt = function (path, label, v, extra) { return '<div class="field"><label>' + label + '</label><input type="text" data-change="set" data-p="' + path + '" value="' + esc(v) + '" ' + (extra || '') + '></div>'; };
+      var h = '<h1>Settings</h1><div class="card win mute">' + (fresh ? 'First-time setup: saved changes apply right away.' : 'Daily settings start tomorrow (' + nice(C.addDays(t, 1)) + '). Weekly settings start with the week of ' + nice(C.addDays(S.week, 7)) + '.') + '</div>';
+      var d = form.daily, w = form.weekly, zones = [];
+      try { zones = Intl.supportedValuesOf('timeZone'); } catch (e) { zones = ['America/Chicago', 'America/New_York', 'America/Denver', 'America/Los_Angeles', 'UTC']; }
+      h += '<div class="card"><h2>Daily</h2>' + txt('daily.tz', 'Time zone', d.tz, 'list="zones" autocomplete="off"') + '<datalist id="zones">' + zones.map(function (z) { return '<option value="' + z + '">'; }).join('') + '</datalist>' +
+        time('daily.cutoff', 'Cutoff for adding tasks', d.cutoff) + num('daily.winAhead', 'Window if planned ahead (minutes)', d.winAhead, 1440) + num('daily.winNew', 'Window if not planned ahead (minutes)', d.winNew, 1440) + '</div>';
+      h += '<div class="card"><h2>Daily reward levels</h2><div class="mute">All Crucial must be done. Lowest level first. Reward text is set per day on Plan.</div>' + d.levels.map(function (l, i) {
+        var b = 'daily.levels.' + i + '.';
+        return txt(b + 'name', 'Level ' + (i + 1) + ' name', l.name) + '<div class="flex">' + num(b + 'p', 'Preferable %', l.p, 100) + num(b + 'f', 'Flexible %', l.f, 100) + num(b + 'r', 'Routine % (R)', l.r, 100) + '</div>';
+      }).join('') + '<div class="flex">' + (d.levels.length < 3 ? btn('adddl', 'Add level', '', 'sm') : '') + (d.levels.length > 1 ? btn('rmdl', 'Delete highest level', '', 'sm') : '') + '</div></div>';
+      h += '<div class="card"><h2>Week</h2>' + time('weekly.open', 'End week button opens Friday at', w.open) + time('weekly.auto', 'Week ends by itself Sunday at (23:59 = midnight)', w.auto) +
+        num('weekly.groupC', 'Daily group: % of daily Crucial', w.groupC, 100) + num('weekly.groupR', 'Daily group: % of routines', w.groupR, 100) + '</div>';
+      h += '<div class="card"><h2>Weekly reward levels</h2><div class="mute">Also editable on the Week screen.</div>' + form.template.map(function (l, i) {
+        var b = 'template.' + i + '.';
+        return '<div style="border-top:1px solid var(--line);margin-top:8px">' + txt(b + 'name', 'Level name', l.name) + txt(b + 'reward', 'Reward', l.reward) + '<div class="flex">' + num(b + 'p', 'Preferable %', l.p, 100) + num(b + 'f', 'Flexible %', l.f, 100) + '</div>' +
+          daysFields(l, 'data-change="set" data-p="' + b + 'days"') + '</div>';
+      }).join('') + '</div>';
+      h += '<div class="card">' + btn('saveset', 'Save changes', '', 'pri') + ' ' + btn('cancelset', 'Undo edits') + ' ' + btn('reset', 'Reset to defaults') + '</div>';
+      h += '<div class="card"><h2>Routines</h2><div class="mute">Tap a day to switch it on or off.</div>';
+      var eff = fresh ? t : C.addDays(t, 1);
+      S.routines.filter(function (r) { return !r.to || r.to > eff; }).forEach(function (r) {
+        var days = r.sched[r.sched.length - 1].days;
+        h += '<div class="row"><div class="grow"><input type="text" aria-label="Routine name" data-change="rtitle" data-id="' + esc(r.id) + '" value="' + esc(r.title) + '"><div class="flex" style="margin-top:4px">' +
+          DN.map(function (n, i) { var on = days.indexOf(i) >= 0; return btn('rday', n, 'data-id="' + esc(r.id) + '" data-i="' + i + '" aria-pressed="' + on + '"', 'sm' + (on ? ' on' : '')); }).join('') + btn('rmrs', 'Remove', 'data-id="' + esc(r.id) + '"', 'sm') + '</div></div></div>';
+      });
+      h += '<form data-form="routine" class="field"><div class="flex"><input type="text" name="title" data-draft="rn" placeholder="New routine (every day)" aria-label="New routine" required><button class="pri">Add routine</button></div></form></div>';
+      h += '<div class="card"><h2>Backup</h2><div class="mute">Last export: ' + (S.lastBackup ? nice(S.lastBackup) : 'never') + '</div><div class="flex">' + btn('export', 'Export', '', 'pri') +
+        '<label>Import file <input type="file" accept=".json,application/json" data-change="import"></label></div></div>';
+      h += '<div class="card"><h2>Change log</h2>' + (S.log.length ? S.log.slice().reverse().map(function (e) { return '<div class="mute">' + esc(e.date) + ': ' + esc(e.text) + '</div>'; }).join('') : '<div class="mute">No changes yet.</div>') + '</div>';
+      return h;
+    }
+  };
+
+  /* days-at-level controls, used on Week and Settings */
+  function daysFields(l, a) {
+    var d = l.days, f = function (name) { return a.indexOf('data-p=') >= 0 ? a.replace(/(data-p="[^"]*)"/, '$1.' + name + '"') : a + ' data-f="days.' + name + '"'; };
+    var h = '<label class="flex mute" style="margin:6px 0"><input type="checkbox" ' + f('on') + (d.on ? ' checked' : '') + '>Also require days at a daily level</label>';
+    if (!d.on) return h;
+    var names = C.latest(S.daily).levels;
+    return h + '<div class="flex mute">N = <input type="number" min="0" max="100" aria-label="N" ' + f('n') + ' value="' + d.n + '"><select aria-label="Days or percent" ' + f('mode') + '><option value="days"' + (d.mode === 'days' ? ' selected' : '') + '>days</option><option value="pct"' + (d.mode === 'pct' ? ' selected' : '') + '>% of ended days</option></select> at L = <select aria-label="Daily level" ' + f('L') + '>' +
+      names.map(function (n, i) { return '<option value="' + (i + 1) + '"' + (d.L === i + 1 ? ' selected' : '') + '>' + esc(n.name) + '</option>'; }).join('') + '</select> or higher</div>';
+  }
+
+  /* ----- rendering ----- */
+  var TABS = [['home', 'Home'], ['today', 'Today'], ['week', 'Week'], ['plan', 'Plan'], ['history', 'History'], ['settings', 'Settings']];
+  function render() {
+    var now = Date.now(), y = window.scrollY;
+    app.innerHTML = (notice ? '<div class="card warn">' + esc(notice) + '</div>' : '') + screens[ui.tab](now);
+    document.getElementById('nav').innerHTML = TABS.map(function (t) { return btn('tab', t[1], 'data-v="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : ''), ui.tab === t[0] ? 'on' : ''); }).join('');
+    app.querySelectorAll('[data-draft]').forEach(function (el) {
+      var v = drafts[el.dataset.draft];
+      if (v === undefined) return;
+      if (el.type === 'checkbox') el.checked = v; else el.value = v;
+    });
+    var bars = app.querySelectorAll('[data-bar]');
+    bars.forEach(function (el) { el.style.transition = 'none'; el.style.width = (lastBars[el.dataset.bar] || 0) + '%'; });
+    void app.offsetWidth; /* make the browser apply the old widths before animating */
+    bars.forEach(function (el) { el.style.transition = ''; el.style.width = el.dataset.v + '%'; lastBars[el.dataset.bar] = +el.dataset.v; });
+    window.scrollTo(0, y);
+  }
+  function commit() { C.catchUp(S, Date.now()); save(); render(); }
+
+  /* check something off and celebrate any new level */
+  function withCelebration(d, fn) {
+    var now = Date.now();
+    var a = d ? C.dayLevel(S, d, now) : -1, w = C.weekEval(S, S.week, now).reached;
+    if (!fn(now)) return;
+    var b = d ? C.dayLevel(S, d, now) : -1, ev = C.weekEval(S, S.week, now), msg = [];
+    if (b > a) msg.push('🎉 ' + C.dcfg(S, d).levels[b].name + ' reached!');
+    if (ev.reached > w) msg.push('🎉 ' + ev.levels[ev.reached].l.name + ' reached!');
+    if (msg.length) toast(msg.join(' '));
+  }
+
+  /* ----- settings save ----- */
+  function describe(a, b, path, out) {
+    if (JSON.stringify(a) === JSON.stringify(b)) return;
+    if (a && b && typeof a === 'object' && typeof b === 'object') {
+      Object.keys(Object.assign({}, a, b)).forEach(function (k) { describe(a[k], b[k], path + (path ? ' › ' : '') + (Array.isArray(a) ? '#' + (+k + 1) : k), out); });
+    } else out.push(path + ': ' + (a === undefined ? '(new)' : JSON.stringify(a)) + ' → ' + (b === undefined ? '(removed)' : JSON.stringify(b)));
+  }
+  function logIt(text) { S.log.push({ date: C.today(S, Date.now()), text: text }); if (S.log.length > 300) S.log.shift(); }
+  function saveSettings() {
+    var now = Date.now(), fresh = C.isFresh(S, now);
+    try { new Intl.DateTimeFormat('en-US', { timeZone: form.daily.tz }); if (!form.daily.tz) throw 0; }
+    catch (e) { alert('That time zone is not recognised. Pick one from the list, e.g. America/Chicago.'); return; }
+    var changes = [], t = C.today(S, now);
+    var dFrom = fresh ? t : C.addDays(t, 1), wFrom = fresh ? S.week : C.addDays(S.week, 7);
+    var d0 = C.latest(S.daily), w0 = C.latest(S.weekly);
+    var dc = [], wc = [], tc = [];
+    describe(d0, form.daily, 'Daily', dc); describe(w0, form.weekly, 'Week', wc); describe(S.template, form.template, 'Weekly levels', tc);
+    if (dc.length) { C.setVersion(S.daily, dFrom, C.clone(form.daily)); dc.forEach(function (x) { changes.push(x + ' (from ' + dFrom + ')'); }); }
+    if (wc.length) { C.setVersion(S.weekly, wFrom, C.clone(form.weekly)); wc.forEach(function (x) { changes.push(x + ' (from week of ' + wFrom + ')'); }); }
+    if (tc.length) {
+      S.template = C.clone(form.template);
+      C.week(S, wFrom).levels = C.clone(form.template);
+      tc.forEach(function (x) { changes.push(x + ' (from week of ' + wFrom + ')'); });
+    }
+    changes.forEach(logIt);
+    form = null; commit();
+    toast(changes.length ? 'Saved' : 'Nothing changed');
+  }
+
+  /* ----- export / import ----- */
+  function doExport() {
+    var today = C.today(S, Date.now());
+    var data = JSON.stringify({ app: 'tasktrack', exported: today, state: Object.assign({}, S, { lastBackup: today }) });
+    var name = 'tasks-backup-' + today + '.json';
+    var done = function () { S.lastBackup = today; commit(); };
+    var file = null;
+    try { file = new File([data], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|iPod/.test(navigator.userAgent)) {
+      navigator.share({ files: [file] }).then(done, function () {});
+      return;
+    }
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    done();
+  }
+  function doImport(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var o = JSON.parse(r.result);
+        if (o.app !== 'tasktrack' || !valid(o.state)) throw 0;
+        C.catchUp(C.clone(o.state), Date.now()); /* trial run: reject files that would break */
+        if (!confirm('Replace ALL data and settings on this device with the backup from ' + o.exported + '?')) return;
+        S = o.state; form = null; drafts = {}; readOnly = false; notice = ''; commit(); toast('Backup imported');
+      } catch (e) { alert('That file is not a valid backup. Nothing was changed.'); }
+    };
+    r.readAsText(file);
+  }
+
+  /* ----- events ----- */
+  function find(list, id) { return list.filter(function (q) { return q.id === id; })[0]; }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]');
+    if (!el) return;
+    var a = el.dataset.act, d = el.dataset.d, id = el.dataset.id, v = el.dataset.v;
+    if (a === 'tab') { ui.tab = v; form = null; window.scrollTo(0, 0); }
+    C.catchUp(S, Date.now());
+    var now = Date.now();
+    if (a === 'day') ui.yesterday = v === '1';
+    else if (a === 'wk') ui.nextWeek = v === '1';
+    else if (a === 'plan') ui.planDate = d;
+    else if (a === 'goplan') { ui.planDate = d; ui.tab = 'plan'; }
+    else if (a === 'chk') withCelebration(d, function (n) { return C.toggleDaily(S, d, id, n); });
+    else if (a === 'rchk') withCelebration(d, function (n) { return C.toggleRoutine(S, d, id, n); });
+    else if (a === 'wchk') withCelebration(null, function (n) { return C.toggleWeekly(S, id, n); });
+    else if (a === 'ppd') C.postponeDaily(S, d, id, now);
+    else if (a === 'rmd') C.removeDaily(S, d, id, now);
+    else if (a === 'ppw') C.postponeWeekly(S, id);
+    else if (a === 'rmw') {
+      var k = ui.nextWeek ? C.addDays(S.week, 7) : S.week, q = find(C.week(S, k).tasks, id);
+      if (q && (!q.repeat || confirm('Remove this task? It will also stop repeating.'))) C.removeWeekly(S, k, id);
+    } else if (a === 'tie' || a === 'addlvl' || a === 'rmlvl') {
+      var wk = ui.nextWeek ? C.addDays(S.week, 7) : S.week;
+      if (C.editableWeek(S, wk)) {
+        var w = C.week(S, wk);
+        if (a === 'tie') {
+          var task = find(w.tasks, id), i = task.req.indexOf(el.dataset.l);
+          if (i >= 0) task.req.splice(i, 1); else task.req.push(el.dataset.l);
+        } else {
+          if (!w.levels) w.levels = C.clone(S.template);
+          if (a === 'addlvl' && w.levels.length < 3) {
+            var nl = { id: 'w' + Date.now(), name: 'Level ' + (w.levels.length + 1), reward: '', p: 100, f: 100, days: { on: false, mode: 'days', n: 3, L: 1 } };
+            w.levels.push(nl); if (wk === S.week && S.template.length < 3) S.template.push(C.clone(nl));
+          }
+          if (a === 'rmlvl' && confirm('Delete this reward level?')) {
+            var lid = el.dataset.l, not = function (l) { return l.id !== lid; };
+            w.levels = w.levels.filter(not); if (wk === S.week) S.template = S.template.filter(not);
+            w.tasks.forEach(function (t) { t.req = t.req.filter(function (x) { return x !== lid; }); });
+          }
+        }
+      }
+    } else if (a === 'lockweek') {
+      if (confirm('Lock this week? You will not be able to add, remove or re-tier tasks, or change rewards.')) {
+        var cw = C.week(S, S.week); if (!cw.levels) cw.levels = C.clone(S.template); cw.locked = true; ui.nextWeek = false;
+      }
+    } else if (a === 'end') {
+      if (confirm('End the week now? This is final.')) { if (C.endNow(S, Date.now())) { ui.nextWeek = false; ui.tab = 'home'; window.scrollTo(0, 0); } }
+    } else if (a === 'seen') S.unseen = null;
+    else if (a === 'lockday') {
+      var td = C.today(S, now);
+      if (confirm('Lock today? No more adding, removing or changing tiers today.')) C.day(S, td).lock = true;
+    } else if (a === 'rmr' || a === 'rmrs') {
+      var r = find(S.routines, id);
+      var from = a === 'rmr' ? d : (C.isFresh(S, now) ? C.today(S, now) : C.addDays(C.today(S, now), 1));
+      if (r && !(a === 'rmr' && C.lockInfo(S, d, now).locked) && confirm('Stop "' + r.title + '" from ' + nice(from) + ' onward?')) {
+        r.to = from; if (S.days[from]) delete S.days[from].rdone[r.id]; logIt('Routine removed: ' + r.title + ' (from ' + from + ')');
+      }
+    } else if (a === 'rday') {
+      var rt = find(S.routines, id), eff = C.isFresh(S, now) ? C.today(S, now) : C.addDays(C.today(S, now), 1);
+      var days = rt.sched[rt.sched.length - 1].days.slice(), n = +el.dataset.i, at = days.indexOf(n);
+      if (at >= 0) days.splice(at, 1); else days.push(n);
+      C.setRoutineDays(S, rt, days, rt.sched[0].from > eff ? rt.sched[0].from : eff);
+      logIt('Routine days: ' + rt.title + ' → ' + (days.sort().map(function (x) { return DN[x]; }).join(' ') || 'none') + ' (from ' + eff + ')');
+    } else if (a === 'saveset') return saveSettings();
+    else if (a === 'cancelset') form = null;
+    else if (a === 'reset') {
+      if (!confirm('Load default settings? Tasks, routines and history are kept.')) return;
+      var def = C.defaults();
+      def.template.forEach(function (l) { var old = find(S.template, l.id); if (old) l.reward = old.reward; });
+      form = { daily: def.daily, weekly: def.weekly, template: def.template };
+      logIt('Reset to defaults'); return saveSettings();
+    } else if (a === 'adddl') { form.daily.levels.push({ name: 'Level ' + (form.daily.levels.length + 1), p: 100, f: 100, r: 100 }); return render(); }
+    else if (a === 'rmdl') { form.daily.levels.pop(); return render(); }
+    else if (a === 'export') return doExport();
+    else if (a === 'rename') {
+      var list = C.peek(S, d).tasks, item = find(list, id);
+      var name = item && prompt('Rename task', item.title);
+      if (name && name.trim()) renameDaily(d, id, name.trim());
+    }
+    commit();
+  });
+
+  function renameDaily(d, id, title) {
+    Object.keys(S.days).forEach(function (k) { if (k >= d) S.days[k].tasks.forEach(function (q) { if (q.id === id) q.title = title; }); });
+  }
+  function clamp(v) { return Math.max(0, Math.min(1440, Math.round(+v || 0))); }
+
+  document.addEventListener('change', function (e) {
+    var el = e.target, kind = el.dataset.change, id = el.dataset.id, d = el.dataset.d;
+    if (el.dataset.draft) drafts[el.dataset.draft] = el.type === 'checkbox' ? el.checked : el.value;
+    if (!kind) return;
+    var val = el.type === 'checkbox' ? el.checked : el.value;
+    if (kind === 'import') { if (el.files[0]) doImport(el.files[0]); el.value = ''; return; }
+    if (kind === 'newtier') return render();
+    if (kind === 'set') {
+      var path = el.dataset.p.split('.'), o = form;
+      for (var i = 0; i < path.length - 1; i++) o = o[path[i]];
+      var key = path[path.length - 1];
+      if (el.type === 'number') val = key.indexOf('win') === 0 ? clamp(val) : Math.min(100, clamp(val));
+      if (key === 'L') val = +val;
+      if ((el.type === 'time' || key === 'tz') && !val) return render();
+      o[key] = typeof val === 'string' ? val.trim() : val;
+      if (key === 'on') render();
+      return;
+    }
+    C.catchUp(S, Date.now());
+    var now = Date.now(), wk = ui.nextWeek ? C.addDays(S.week, 7) : S.week;
+    var text = typeof val === 'string' ? val.trim() : val;
+    if (kind === 'plandate') { if (val) ui.planDate = val; }
+    else if (kind === 'dtitle') { if (text) renameDaily(d, id, text); }
+    else if (kind === 'dtier') { if (!C.lockInfo(S, d, now).locked) find(C.day(S, d).tasks, id).tier = val; }
+    else if (kind === 'rtitle') { if (text) { var r = find(S.routines, id); logIt('Routine renamed: ' + r.title + ' → ' + text); r.title = text; } }
+    else if (kind === 'drw') {
+      if (!C.lockInfo(S, d || ui.planDate, now).locked) { var x = C.day(S, ui.planDate); if (!x.rw) x.rw = []; x.rw[+el.dataset.i] = text; }
+    } else if (kind === 'wtitle') { var q = find(C.week(S, wk).tasks, id); if (q && text) q.title = text; }
+    else if (kind === 'wtier' || kind === 'wrep') {
+      var t = find(C.week(S, wk).tasks, id);
+      if (t && C.editableWeek(S, wk)) { if (kind === 'wtier') t.tier = val; else t.repeat = val; }
+    } else if (kind === 'lvl' && C.editableWeek(S, wk)) {
+      var w = C.week(S, wk); if (!w.levels) w.levels = C.clone(S.template);
+      var f = el.dataset.f.split('.'), v = el.type === 'number' ? Math.min(100, clamp(val)) : (f[1] === 'L' ? +val : text);
+      var apply = function (l) { if (!l) return; if (f[1]) l.days[f[1]] = v; else l[f[0]] = v; };
+      apply(find(w.levels, el.dataset.l));
+      if (wk === S.week) apply(find(S.template, el.dataset.l));
+    }
+    save();
+    /* text boxes are left alone so the keyboard and focus are not disturbed */
+    if (el.type !== 'text' && el.type !== 'number') render();
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.dataset.draft && el.type !== 'checkbox') drafts[el.dataset.draft] = el.value;
+  });
+  document.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target, kind = f.dataset.form, title = f.elements.title.value.trim(), now = Date.now();
+    if (!title) return;
+    C.catchUp(S, now);
+    var ok = true;
+    if (kind === 'weekly') {
+      ok = C.addWeekly(S, ui.nextWeek ? C.addDays(S.week, 7) : S.week, title, f.elements.tier.value, f.elements.repeat.checked);
+      delete drafts.wt; delete drafts.wrep;
+    } else if (kind === 'daily') {
+      var d = ui.planDate, tier = f.elements.tier.value;
+      if (tier === 'R') {
+        var days = DN.map(function (n, i) { return i; }).filter(function (i) { return f.elements['wd' + i] && f.elements['wd' + i].checked; });
+        ok = days.length && C.openForAdding(S, d, now);
+        if (ok) { C.addRoutine(S, title, days, d); logIt('Routine added: ' + title + ' (from ' + d + ')'); }
+      } else ok = C.addDaily(S, d, title, tier, now);
+      if (ok) delete drafts.dt;
+    } else {
+      var from = C.isFresh(S, now) ? C.today(S, now) : C.addDays(C.today(S, now), 1);
+      C.addRoutine(S, title, [0, 1, 2, 3, 4, 5, 6], from);
+      logIt('Routine added: ' + title + ' (from ' + from + ')'); delete drafts.rn;
+      toast('Routine starts ' + nice(from));
+    }
+    if (!ok) alert('Could not add: that list is locked (or no weekdays are selected).');
+    commit();
+  });
+
+  /* ----- start, and catch up whenever the app comes back ----- */
+  S = load();
+  commit();
+  function wake() {
+    if (C.catchUp(S, Date.now())) save();
+    var a = document.activeElement;
+    if (!a || !/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || a.type === 'checkbox') render();
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wake(); });
+  window.addEventListener('pageshow', wake);
+  window.addEventListener('storage', function (e) { if (e.key === KEY) { S = load(); form = null; wake(); } });
+  setInterval(function () { if (!document.hidden && ui.tab !== 'settings') wake(); }, 30000);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+})();
+</script>
+</body>
+</html>
