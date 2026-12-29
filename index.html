@@ -5,52 +5,102 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tasks</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tasks">
-<meta name="theme-color" content="#f5f6f4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#131513" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4f6f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101311" media="(prefers-color-scheme: dark)">
 <style>
-:root{--bg:#f5f6f4;--card:#fff;--ink:#17201b;--mute:#647069;--line:#e1e5e2;--acc:#1f7a52;--accbg:#e4f2ea;--warn:#9a5b00;--warnbg:#fff2d9;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#131513;--card:#1d201e;--ink:#eef1ee;--mute:#9aa59f;--line:#30352f;--acc:#5cc894;--accbg:#1d3328;--warn:#f0bd62;--warnbg:#3a2e16;--bad:#ff8a80}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 84px)}
-h1{font-size:24px;margin:4px 0 12px}h2{font-size:15px;margin:0 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+:root{--bg:#f4f6f3;--card:#fff;--ink:#14201a;--mute:#5f6d66;--line:#e3e8e4;--acc:#1f7a52;--acc2:#145c3c;--accbg:#e6f3ec;--warn:#9a5b00;--warnbg:#fff2d9;--bad:#b3261e;--c:#cf3f3f;--p:#b87614;--f:#4c7396;--r:#6b5bb0;--shadow:0 1px 2px rgba(20,32,26,.06),0 6px 18px rgba(20,32,26,.05)}
+@media (prefers-color-scheme:dark){:root{--bg:#101311;--card:#1a1e1b;--ink:#eef2ef;--mute:#9aa8a0;--line:#2c322e;--acc:#5cc894;--acc2:#245a40;--accbg:#1b3125;--warn:#f0bd62;--warnbg:#3a2e16;--bad:#ff8a80;--c:#ff8f86;--p:#f0b862;--f:#8fb4d6;--r:#b8acea;--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 96px)}
+h1{font-size:30px;line-height:1.1;margin:2px 0 16px;letter-spacing:-.02em}
+h2{font-size:13px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);font-weight:700}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.cardhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .win{background:var(--accbg);border-color:var(--acc)}
 .warn{background:var(--warnbg);border-color:var(--warn)}
 .mute{color:var(--mute);font-size:13px}
-.big{font-size:21px;font-weight:700}
-.row{display:flex;align-items:center;gap:8px;min-height:44px;border-top:1px solid var(--line);padding:4px 0}
-.row:first-of-type{border-top:0}
+.big{font-size:22px;font-weight:750;letter-spacing:-.01em}
+.sec{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);font-weight:700;margin:14px 0 2px}
+.sec:first-child{margin-top:0}
+.hero{background:linear-gradient(135deg,var(--acc2),var(--acc));color:#fff;border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+@media (prefers-color-scheme:dark){.hero{background:linear-gradient(135deg,#1f4a35,#2a6347);color:#eef2ef}}
+.hero .eyebrow{color:rgba(255,255,255,.75)}
+.heroTop{display:flex;align-items:center;gap:16px}
+.hbig{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.hsub{opacity:.85;font-size:14px;margin-top:2px}
+.ring{width:84px;height:84px;flex:none}
+.ring circle{fill:none;stroke-width:8}
+.ring .rt{stroke:rgba(255,255,255,.25)}
+.ring .rp{stroke:#fff;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .8s cubic-bezier(.2,.8,.2,1)}
+.ring text{fill:#fff;font-size:17px;font-weight:800}
+.pips{display:flex;align-items:stretch;gap:6px;margin-top:14px}
+.pip{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:6px 4px;min-height:46px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;font-weight:700;color:var(--mute);line-height:1.2}
+.hero .pip{border-color:rgba(255,255,255,.35);color:rgba(255,255,255,.85)}
+.pip.got{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.hero .pip.got{background:#fff;border-color:#fff;color:var(--acc2)}
+.pip.next{border-color:var(--acc);color:var(--acc);border-style:dashed}
+.hero .pip.next{border-color:#fff;color:#fff}
+.next{margin-top:12px;font-size:14px}
+.next b{font-weight:800}
+.chiprow{margin-top:10px}
+.chip{display:inline-block;background:var(--accbg);color:var(--acc);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.hero .chip{background:rgba(255,255,255,.2);color:#fff}
+.lv{padding:10px 0;border-top:1px solid var(--line)}
+.lv:first-of-type{border-top:0;padding-top:2px}
+.lvtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lvtop b{font-size:16px}
+.dot{width:22px;height:22px;border-radius:99px;border:2px solid var(--line);flex:none;display:inline-grid;place-content:center;font-size:12px;font-weight:800;color:var(--card)}
+.dot.got{background:var(--acc);border-color:var(--acc)}
+.need{font-size:13px;color:var(--mute);margin-top:2px}
+.gl{display:flex;gap:8px;align-items:baseline}.gl b{margin-left:auto}
+.row{display:flex;align-items:center;gap:12px;min-height:52px;border-top:1px solid var(--line);padding:6px 0}
+.row:first-child,.sec+.row{border-top:0}
+.row.tap{cursor:pointer}
 .grow{flex:1;min-width:0;overflow-wrap:anywhere}
-.row.top{align-items:flex-start;padding:10px 0}.row.top>input{margin-top:8px}
+.row.top{align-items:flex-start;padding:12px 0}.row.top>input[type=checkbox]{margin-top:8px}
 .done .title{text-decoration:line-through;color:var(--mute)}
 input,select,button,textarea{font:inherit;color:inherit}
-input[type=text],input[type=number],input[type=time],input[type=date],select{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:40px;max-width:100%}
+input[type=text],input[type=number],input[type=time],input[type=date],select{background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;min-height:44px;max-width:100%}
+input[type=text]:focus,input[type=number]:focus,select:focus{outline:0;border-color:var(--acc)}
 input[type=text]{width:100%}
-input[type=number]{width:76px}
-input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc);flex:none;margin:0}
-input:disabled,select:disabled{opacity:.6}
-button{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
-button.pri{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:600}
-button.sm{font-size:13px;min-height:34px;padding:4px 9px}
-button.on{border-color:var(--acc);background:var(--accbg)}
+input[type=number]{width:62px;padding-left:8px;padding-right:6px}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;border:2px solid var(--mute);border-radius:9px;background:var(--card);flex:none;margin:0;display:inline-grid;place-content:center;transition:background .15s,border-color .15s}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc);animation:pop .28s}
+input[type=checkbox]:checked::after{content:"";width:6px;height:12px;border:solid var(--card);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+@keyframes pop{50%{transform:scale(1.2)}}
+input:disabled,select:disabled{opacity:.55}
+button{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--card);font-weight:700}
+button.ghost{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.5);color:#fff}
+button.sm{font-size:13px;min-height:38px;padding:4px 11px}
+button.on{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
-.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 5px;color:var(--mute);margin-left:4px;white-space:nowrap}
-.tag.c{color:var(--bad);border-color:var(--bad)}
-.bar{height:9px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 8px}
-.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .7s ease}
+button:active{transform:scale(.97)}
+.tag{display:inline-block;font-size:11px;font-weight:700;border:1.5px solid var(--line);border-radius:99px;padding:0 8px;line-height:18px;color:var(--mute);margin-left:6px;white-space:nowrap;vertical-align:2px}
+.tag.c{color:var(--c);border-color:var(--c)}.tag.p{color:var(--p);border-color:var(--p)}.tag.f{color:var(--f);border-color:var(--f)}.tag.r{color:var(--r);border-color:var(--r)}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
 .flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.field{margin:8px 0}.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+label.flex{display:inline-flex;align-items:center;gap:6px}
+.nw{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.field label.flex{display:inline-flex;margin:0;font-size:inherit;font-weight:400}
+input[type=file]{font-size:13px;max-width:100%}
+input[type=file]::file-selector-button{background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin-right:10px;font:inherit;font-weight:600;color:var(--ink)}
+.field{margin:10px 0}.field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px;font-weight:600}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;max-width:100px;border:0;border-radius:0;background:none;font-size:12px;min-height:54px;padding:4px 0;color:var(--mute)}
-nav button.on{color:var(--acc);font-weight:700;background:var(--accbg)}
-#toast{position:fixed;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 70px);max-width:520px;margin:0 auto;background:var(--acc);color:var(--card);border-radius:14px;padding:16px;text-align:center;font-weight:700;transform:translateY(20px);opacity:0;pointer-events:none;transition:.3s;z-index:9}
+nav button{flex:1;max-width:96px;border:0;border-radius:0;background:none;font-size:11px;font-weight:700;min-height:58px;padding:6px 0 4px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--acc);background:none}
+nav button.on svg{stroke-width:2.6}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:520px;margin:0 auto;background:var(--acc);color:var(--card);border-radius:16px;padding:16px;text-align:center;font-weight:800;transform:translateY(20px);opacity:0;pointer-events:none;transition:.3s;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -451,7 +501,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   function bar(key, value) {
     return '<div class="bar" role="progressbar" aria-valuenow="' + value + '" aria-valuemin="0" aria-valuemax="100"><i data-bar="' + esc(key) + '" data-v="' + value + '"></i></div>';
   }
-  function tag(t) { return '<span class="tag' + (t === 'C' ? ' c' : '') + '">' + TIER[t] + '</span>'; }
+  function tag(t) { return '<span class="tag ' + t.toLowerCase() + '">' + TIER[t] + '</span>'; }
   function btn(act, label, extra, cls) { return '<button type="button" class="' + (cls || '') + '" data-act="' + act + '" ' + (extra || '') + '>' + label + '</button>'; }
   function tierSelect(attrs, value, routine) {
     var list = routine ? ['C', 'P', 'F', 'R'] : ['C', 'P', 'F'];
@@ -478,18 +528,69 @@ if (typeof module !== 'undefined') module.exports = Core;
     return Math.floor(parts.reduce(function (a, b) { return a + b; }, 0) * 100 / parts.length);
   }
 
+
+  /* ----- display helpers ----- */
+  function t12(s) { return String(s).replace(/\b([01]\d|2[0-3]):([0-5]\d)\b/g, function (m, h, mi) { h = +h; return (h % 12 || 12) + ':' + mi + ' ' + (h >= 12 ? 'PM' : 'AM'); }); }
+  function dayName(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long' }); }
+  function shortDate(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }); }
+  function cp(p, total) { return Math.ceil(p * total / 100); }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  var ICON = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
+    today: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="M3 6l1.5 1.5L7 4.5M3 12l1.5 1.5L7 10.5M3 18l1.5 1.5L7 16.5"/>',
+    week: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    plan: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+    history: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    settings: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
+  };
+  function ring(key, v, text) {
+    return '<svg class="ring" viewBox="0 0 84 84" role="img" aria-label="' + esc(text) + '"><circle class="rt" cx="42" cy="42" r="34"/><circle class="rp" cx="42" cy="42" r="34" data-ring="' + esc(key) + '" data-v="' + v + '"/><text x="42" y="48" text-anchor="middle">' + esc(text) + '</text></svg>';
+  }
+  function pips(levels, reached) {
+    return '<div class="pips">' + levels.map(function (l, i) { return '<div class="pip' + (i <= reached ? ' got' : i === reached + 1 ? ' next' : '') + '">' + (i <= reached ? '✓ ' : '') + esc(l.name) + '</div>'; }).join('') + '</div>';
+  }
+  /* what is still missing for a daily level, in plain words */
+  function dayNeed(s, l) {
+    var out = [], c = s.C[1] - s.C[0], p = cp(l.p, s.P[1]) - s.P[0], f = cp(l.f, s.F[1]) - s.F[0], r = cp(l.r, s.R[1]) - s.R[0];
+    if (c > 0) out.push(c + ' more Crucial');
+    if (p > 0) out.push(p + ' more Preferable');
+    if (f > 0) out.push(f + ' more Flexible');
+    if (r > 0) out.push(plural(r, 'more routine', 'more routines'));
+    return out;
+  }
+  function nextLine(p, lv) {
+    var nx = p.level + 1 < lv.length ? lv[p.level + 1] : null;
+    if (!p.total) return '';
+    if (!nx) return '<div class="next">Top level reached. Nice work.</div>';
+    var need = dayNeed(p.s, nx);
+    if (!p.done) return '<div class="next">Check off a task to get started.</div>';
+    return need.length ? '<div class="next">To reach <b>' + esc(nx.name) + '</b>: ' + need.join(', ') + '</div>' : '';
+  }
+  function planButton(now, cls) {
+    var t = C.today(S, now), pd = C.lockInfo(S, t, now).locked ? C.addDays(t, 1) : t;
+    return btn('goplan', 'Plan ' + (pd === t ? 'today' : 'tomorrow'), 'data-d="' + pd + '"', cls);
+  }
+
   /* ----- pieces shared by screens ----- */
+  function heroCard(d, now) {
+    var p = dayProgress(d, now), cfg = C.dcfg(S, d), rw = rewards(d), lv = cfg.levels;
+    var h = '<div class="hero"><div class="heroTop">' + ring('r' + d, p.total ? pct(p.done, p.total) : 0, p.total ? p.done + '/' + p.total : '–') +
+      '<div><div class="eyebrow">Today</div><div class="hbig">' + (p.level >= 0 ? esc(lv[p.level].name) + ' reached' : (p.total ? 'Keep going' : 'Nothing planned')) + '</div>' +
+      '<div class="hsub">' + (p.total ? plural(p.done, 'task', 'tasks') + ' done of ' + p.total : 'Plan your day to start earning') + '</div></div></div>';
+    if (p.total) h += pips(lv, p.level);
+    if (p.level >= 0 && rw[p.level]) h += '<div class="chiprow"><span class="chip">🎁 ' + esc(rw[p.level]) + '</span></div>';
+    h += nextLine(p, lv);
+    if (!p.total) h += '<div style="margin-top:14px">' + planButton(now, 'ghost') + '</div>';
+    return h + '</div>';
+  }
   function dayLevelsCard(d, now, title) {
-    var p = dayProgress(d, now), cfg = C.dcfg(S, d), rw = rewards(d);
+    var p = dayProgress(d, now), cfg = C.dcfg(S, d), rw = rewards(d), lv = cfg.levels;
     var h = '<div class="card' + (p.level >= 0 ? ' win' : '') + '"><h2>' + title + '</h2>';
-    h += '<div class="big">' + (p.level >= 0 ? esc(cfg.levels[p.level].name) + ' reached' : p.done + ' of ' + p.total + ' done') + '</div>';
-    if (p.level >= 0 && rw[p.level]) h += '<div>Reward: ' + esc(rw[p.level]) + '</div>';
-    h += bar('day' + d, p.total ? pct(p.done, p.total) : 0);
-    cfg.levels.forEach(function (l, i) {
-      var ok = i <= p.level, v = p.total ? (ok ? 100 : closeness(p.s, l, p.s.R[1] && l.r ? [[p.s.R[0] * 100, l.r * p.s.R[1]]] : [])) : 0;
-      if (!ok && v === 100 && !p.done) v = 0;
-      h += '<div class="mute">' + (ok ? '✓ ' : '') + esc(l.name) + (rw[i] ? ' · ' + esc(rw[i]) : '') + ' — all Crucial, ' + l.p + '% Pref., ' + l.f + '% Flex., ' + l.r + '% Routine</div>' + bar('dl' + d + i, v);
-    });
+    h += '<div class="big">' + (p.level >= 0 ? esc(lv[p.level].name) + ' reached' : p.done + ' of ' + p.total + ' done') + '</div>';
+    if (p.level >= 0 && rw[p.level]) h += '<div class="chiprow"><span class="chip">🎁 ' + esc(rw[p.level]) + '</span></div>';
+    h += pips(lv, p.level) + nextLine(p, lv);
+    var nx = lv[p.level + 1];
+    if (nx && rw[p.level + 1]) h += '<div class="mute" style="margin-top:6px">Next reward: ' + esc(rw[p.level + 1]) + '</div>';
     return h + '</div>';
   }
   function rewards(d) {
@@ -504,30 +605,45 @@ if (typeof module !== 'undefined') module.exports = Core;
     return x.have + ' of ' + x.ended + ' ended days at ' + esc(C.dcfg(S, C.today(S, Date.now())).levels[Math.min(x.L, 3) - 1] ? C.dcfg(S, C.today(S, Date.now())).levels[Math.min(x.L, 3) - 1].name : 'level ' + x.L) +
       '+ (need ' + x.need + (x.mode === 'pct' ? '%' : ' days') + ')';
   }
+  function weekNeed(ev, x) {
+    var out = [], st = ev.stats, g = ev.group, w = C.week(S, S.week);
+    var crit = w.tasks.filter(function (t) { return !t.done && t.tier === 'C'; }).length;
+    if (crit) out.push(plural(crit, 'Crucial weekly task', 'Crucial weekly tasks'));
+    if (g.has && !g.ok) {
+      var a = cp(g.needC, g.ct) - g.cd, b = cp(g.needR, g.rt) - g.rd;
+      if (a > 0) out.push(a + ' more daily Crucial');
+      if (b > 0) out.push(plural(b, 'more routine', 'more routines'));
+    }
+    var p = cp(x.l.p, st.P[1]) - st.P[0], f = cp(x.l.f, st.F[1]) - st.F[0];
+    if (p > 0) out.push(p + ' more Preferable');
+    if (f > 0) out.push(f + ' more Flexible');
+    if (x.tied[1] > x.tied[0]) out.push(plural(x.tied[1] - x.tied[0], 'tied task', 'tied tasks'));
+    if (x.days && !x.days.ok) out.push(daysText(x.days));
+    return out;
+  }
   function weekCard(now) {
-    var ev = C.weekEval(S, S.week, now), top = ev.reached >= 0 ? ev.levels[ev.reached].l : null;
-    var h = '<div class="card' + (top ? ' win' : '') + '"><h2>This week (' + nice(S.week) + ')</h2>';
-    if (top) h += '<div class="big">' + esc(top.name) + ' reached</div>' + (top.reward ? '<div>Reward: ' + esc(top.reward) + '</div>' : '');
+    var ev = C.weekEval(S, S.week, now), anyDone = ev.group.ok || C.week(S, S.week).tasks.some(function (t) { return t.done; });
+    var h = '<div class="card' + (ev.reached >= 0 ? ' win' : '') + '"><div class="cardhead"><h2>This week</h2><span class="mute">' + shortDate(S.week) + ' – ' + shortDate(C.addDays(S.week, 6)) + '</span></div>';
     ev.levels.forEach(function (x) {
       var extra = [];
       if (x.tied[1]) extra.push([x.tied[0], x.tied[1]]);
       if (x.days) extra.push(x.days.mode === 'pct' ? [x.days.have * 100, x.days.need * x.days.ended || 1] : [x.days.have, x.days.need]);
-      var none = !ev.group.ok && !C.week(S, S.week).tasks.some(function (t) { return t.done; });
       var v = x.ok ? 100 : closeness(ev.stats, x.l, extra);
-      if (none && v === 100) v = 0;
-      h += '<div>' + (x.ok ? '✓ ' : '') + esc(x.l.name) + (x.l.reward ? ' · ' + esc(x.l.reward) : '') + '</div><div class="mute">All Crucial, ' + x.l.p + '% Pref., ' + x.l.f + '% Flex.' +
-        (x.tied[1] ? ', tied tasks ' + x.tied[0] + '/' + x.tied[1] : '') + (x.days ? ', ' + daysText(x.days) : '') + '</div>' + bar('wk' + x.l.id, v);
+      if (!anyDone && v === 100) v = 0;
+      var need = x.ok ? [] : weekNeed(ev, x);
+      h += '<div class="lv"><div class="lvtop"><span class="dot' + (x.ok ? ' got' : '') + '">' + (x.ok ? '✓' : '') + '</span><b>' + esc(x.l.name) + '</b>' + (x.l.reward ? '<span class="chip">🎁 ' + esc(x.l.reward) + '</span>' : '') + '</div>' +
+        '<div class="need">' + (x.ok ? 'Reached' : need.length ? 'Still needs: ' + need.join(', ') : 'Check off a task to get started') + '</div>' + bar('wk' + x.l.id, v) + '</div>';
     });
-    if (!ev.levels.length) h += '<div class="mute">No weekly reward levels. Add one on the Week screen.</div>';
+    if (!ev.levels.length) h += '<div class="mute">No weekly reward levels. Add one on the Week tab.</div>';
     return h + '</div>';
   }
   function groupCard(now) {
     var g = C.group(S, S.week, now);
-    var h = '<div class="card' + (g.ok ? ' win' : '') + '"><h2>Daily Crucial group ' + (g.ok ? '✓ complete' : '') + '</h2><div class="mute">' + nice(g.from) + ' to ' + nice(g.to) + ' · counts as one weekly Crucial task</div>';
-    if (!g.has) return h + '<div class="mute">No daily Crucial or routine tasks in this block yet, so it is not counted.</div></div>';
-    h += '<div>Daily Crucial: ' + g.cd + '/' + g.ct + ' (' + pct(g.cd, g.ct) + '%, need ' + g.needC + '%)</div>' + bar('gc', pct(g.cd, g.ct));
-    h += '<div>Routines: ' + g.rd + '/' + g.rt + ' (' + pct(g.rd, g.rt) + '%, need ' + g.needR + '%)</div>' + bar('gr', pct(g.rd, g.rt));
-    return h + '</div>';
+    var h = '<div class="card' + (g.ok ? ' win' : '') + '"><div class="cardhead"><h2>Daily Crucial group' + (g.ok ? ' ✓' : '') + '</h2><span class="mute">' + shortDate(g.from) + ' – ' + shortDate(g.to) + '</span></div>';
+    if (!g.has) return h + '<div class="mute">Nothing counted yet. Daily Crucial tasks and routines in this block will show up here.</div></div>';
+    h += '<div class="gl"><span>Daily Crucial</span><b>' + g.cd + ' of ' + g.ct + '</b><span class="mute">need ' + cp(g.needC, g.ct) + '</span></div>' + bar('gc', pct(g.cd, g.ct));
+    h += '<div class="gl"><span>Routines</span><b>' + g.rd + ' of ' + g.rt + '</b><span class="mute">need ' + cp(g.needR, g.rt) + '</span></div>' + bar('gr', pct(g.rd, g.rt));
+    return h + '<div class="mute">Counts as one weekly Crucial task.</div></div>';
   }
   function resultCard(k) {
     var r = S.weeks[k] && S.weeks[k].result;
@@ -540,44 +656,39 @@ if (typeof module !== 'undefined') module.exports = Core;
   function endButton(now) {
     var ok = C.canEnd(S, now), o = C.openWall(S, S.week);
     return '<div class="card">' + btn('end', 'End week', ok ? '' : 'disabled', 'pri') +
-      '<div class="mute">' + (ok ? 'Final once pressed.' : 'Opens ' + nice(o.slice(0, 10)) + ' at ' + o.slice(11) + '.') + ' Ends by itself Sunday ' + C.wcfg(S, S.week).auto + '.</div></div>';
+      '<div class="mute">' + (ok ? 'Final once pressed.' : 'Opens ' + nice(o.slice(0, 10)) + ' at ' + t12(o.slice(11)) + '.') + ' Ends by itself Sunday ' + t12(C.wcfg(S, S.week).auto) + '.</div></div>';
   }
   function dailyRow(d, t, now) {
     var lk = C.lockInfo(S, d, now).locked, can = C.canCheck(S, d, now);
-    return '<div class="row' + (t.done ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="chk" data-d="' + d + '" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + (can ? '' : ' disabled') + '>' +
+    return '<div class="row tap' + (t.done ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="chk" data-d="' + d + '" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + (can ? '' : ' disabled') + '>' +
       '<div class="grow"><span class="title">' + esc(t.title) + '</span>' + tag(t.tier) + (t.carried ? '<div class="mute">Originally due ' + nice(t.orig) + '</div>' : '') + '</div>' +
       (t.carried && !lk && !t.done ? btn('ppd', 'Postpone', 'data-d="' + d + '" data-id="' + esc(t.id) + '"', 'sm') + btn('rmd', 'Remove', 'data-d="' + d + '" data-id="' + esc(t.id) + '"', 'sm') : '') +
       btn('rename', '✎', 'aria-label="Rename" data-kind="d" data-d="' + d + '" data-id="' + esc(t.id) + '"', 'sm') + '</div>';
   }
   function weeklyCheckRow(t, now) {
-    return '<div class="row' + (t.done ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="wchk" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + (C.canToggleWeekly(S, t, now) ? '' : ' disabled') + '>' +
+    return '<div class="row tap' + (t.done ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="wchk" data-id="' + esc(t.id) + '"' + (t.done ? ' checked' : '') + (C.canToggleWeekly(S, t, now) ? '' : ' disabled') + '>' +
       '<div class="grow"><span class="title">' + esc(t.title) + '</span>' + tag(t.tier) + (t.carried ? '<div class="mute">Originally due week of ' + nice(t.orig) + '</div>' : '') + '</div></div>';
   }
 
   /* ----- screens ----- */
   var screens = {
     home: function (now) {
-      var t = C.today(S, now), h = '<h1>' + nice(t) + '</h1>';
+      var t = C.today(S, now), h = '<div class="eyebrow">' + dayName(t) + '</div><h1>' + shortDate(t) + '</h1>';
       var last = lastResultKey();
-      if (last) h += resultCard(last);
-      h += dayLevelsCard(t, now, 'Today') + weekCard(now);
-      var won = C.peek(S, t).tasks.filter(function (x) { return x.done; }).map(function (x) { return x.title; })
-        .concat(C.routinesOn(S, t).filter(function (r) { return C.peek(S, t).rdone[r.id]; }).map(function (r) { return r.title; }))
-        .concat(C.week(S, S.week).tasks.filter(function (x) { return x.done; }).map(function (x) { return x.title + ' (week)'; }));
-      if (won.length) h += '<div class="card"><h2>Completed</h2>' + won.map(function (w) { return '<div>✓ ' + esc(w) + '</div>'; }).join('') + '</div>';
+      if (last && S.unseen === last) h += resultCard(last);
+      h += heroCard(t, now) + weekCard(now);
       var undone = C.peek(S, t).tasks.filter(function (x) { return !x.done && x.tier === 'C'; });
       var wundone = C.week(S, S.week).tasks.filter(function (x) { return !x.done && x.tier === 'C'; });
-      var g = C.group(S, S.week, now);
-      h += '<div class="card"><h2>Crucial still to do</h2>' +
-        (undone.length + wundone.length ? undone.map(function (x) { return dailyRow(t, x, now); }).join('') + wundone.map(function (x) { return weeklyCheckRow(x, now); }).join('') : '<div class="mute">Nothing crucial left.</div>') +
-        (g.has && !g.ok ? '<div class="mute">Daily Crucial group not complete yet.</div>' : '') + '</div>';
+      if (undone.length + wundone.length) h += '<div class="card"><h2>Crucial still to do</h2>' + undone.map(function (x) { return dailyRow(t, x, now); }).join('') + wundone.map(function (x) { return weeklyCheckRow(x, now); }).join('') + '</div>';
       h += groupCard(now);
       var ev = C.weekEval(S, S.week, now), dl = C.dcfg(S, t).levels;
-      var counts = ev.ended.map(function (d) { return C.dayLevel(S, d, now); });
-      h += '<div class="card"><h2>Days at level this week</h2><div class="mute">' + ev.ended.length + ' ended days so far (today counts once it is over)</div>' +
-        dl.map(function (l, i) { return '<div>' + esc(l.name) + ' or higher: ' + counts.filter(function (v) { return v >= i; }).length + '</div>'; }).join('') + '</div>';
+      if (ev.ended.length) {
+        var counts = ev.ended.map(function (d) { return C.dayLevel(S, d, now); });
+        h += '<div class="card"><h2>Days at level this week</h2><div class="mute">' + plural(ev.ended.length, 'day', 'days') + ' finished so far</div>' +
+          dl.map(function (l, i) { return '<div class="gl"><span>' + esc(l.name) + ' or higher</span><b>' + counts.filter(function (v) { return v >= i; }).length + '</b></div>'; }).join('') + '</div>';
+      }
       if (C.canEnd(S, now)) h += endButton(now);
-      if (C.diffDays(S.lastBackup || S.start, t) >= 7) h += '<div class="card warn"><h2>Back up now</h2><div>Your data lives only on this device.</div>' + btn('export', 'Export backup', '', 'pri') + '</div>';
+      if (C.diffDays(S.lastBackup || S.start, t) >= 7) h += '<div class="card warn"><h2>Back up now</h2><div>Your data lives only on this device.</div><div style="margin-top:10px">' + btn('export', 'Export backup', '', 'pri') + '</div></div>';
       return h;
     },
 
@@ -586,13 +697,16 @@ if (typeof module !== 'undefined') module.exports = Core;
       var h = '<h1>' + (d === t ? 'Today' : 'Yesterday') + '</h1>';
       if (y >= S.start) h += '<div class="flex" style="margin-bottom:12px">' + btn('day', 'Today', 'data-v="0"', d === t ? 'on' : '') + btn('day', 'Yesterday', 'data-v="1"', d === y ? 'on' : '') + '</div>';
       var lk = C.lockInfo(S, d, now), x = C.peek(S, d), rs = C.routinesOn(S, d);
-      h += '<div class="card"><div class="mute">' + nice(d) + ' · ' + (C.isClosed(S, d, now) ? 'Closed day (not counted)' : lk.locked ? 'Task list locked (' + lk.why + ')' : lk.minutesLeft ? 'Open for ' + lk.minutesLeft + ' more min' : 'Open until ' + C.dcfg(S, d).cutoff) + '</div>';
-      h += x.tasks.map(function (q) { return dailyRow(d, q, now); }).join('');
+      h += '<div class="card"><div class="mute">' + nice(d) + ' · ' + (C.isClosed(S, d, now) ? 'Closed day (not counted)' : lk.locked ? 'Task list locked (' + t12(lk.why) + ')' : lk.minutesLeft ? 'Open for ' + lk.minutesLeft + ' more min' : 'Open until ' + t12(C.dcfg(S, d).cutoff)) + '</div>';
+      var ord = { C: 0, P: 1, F: 2 };
+      var sorted = x.tasks.slice().sort(function (a, b) { return (a.done ? 1 : 0) - (b.done ? 1 : 0) || ord[a.tier] - ord[b.tier]; });
+      if (sorted.length) h += '<div class="sec">Tasks</div>' + sorted.map(function (q) { return dailyRow(d, q, now); }).join('');
+      if (rs.length) h += '<div class="sec">Routines</div>';
       h += rs.map(function (r) {
         var on = !!x.rdone[r.id];
-        return '<div class="row' + (on ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="rchk" data-d="' + d + '" data-id="' + esc(r.id) + '"' + (on ? ' checked' : '') + '><div class="grow"><span class="title">' + esc(r.title) + '</span><span class="tag">Routine</span></div></div>';
+        return '<div class="row tap' + (on ? ' done' : '') + '"><input type="checkbox" aria-label="Done" data-act="rchk" data-d="' + d + '" data-id="' + esc(r.id) + '"' + (on ? ' checked' : '') + '><div class="grow"><span class="title">' + esc(r.title) + '</span><span class="tag r">Routine</span></div></div>';
       }).join('');
-      if (!x.tasks.length && !rs.length) h += '<p class="mute">Nothing on this day.</p>';
+      if (!x.tasks.length && !rs.length) h += '<p class="mute">Nothing on this day.</p>' + (d === t ? planButton(now, 'pri') : '');
       if (!lk.locked) h += '<div class="flex">' + btn('goplan', 'Add or edit', 'data-d="' + d + '"') + btn('lockday', 'Lock today now') + '</div>';
       h += '</div>' + dayLevelsCard(d, now, 'Progress');
       var wt = C.week(S, S.week).tasks.filter(function (q) { return !q.done || q.done === t; });
@@ -635,7 +749,7 @@ if (typeof module !== 'undefined') module.exports = Core;
         h += '<div style="border-top:' + (i ? '1px solid var(--line)' : '0') + ';padding:8px 0">' +
           '<div class="field"><label>Level name</label><input type="text" ' + a + ' data-f="name" value="' + esc(l.name) + '"></div>' +
           '<div class="field"><label>Reward</label><input type="text" ' + a + ' data-f="reward" placeholder="e.g. $35 dinner" value="' + esc(l.reward) + '"></div>' +
-          '<div class="flex mute">All Crucial + <input type="number" min="0" max="100" aria-label="Preferable percent" ' + a + ' data-f="p" value="' + l.p + '">% Pref. <input type="number" min="0" max="100" aria-label="Flexible percent" ' + a + ' data-f="f" value="' + l.f + '">% Flex.</div>' +
+          '<div class="flex mute">All Crucial + <span class="nw"><input type="number" min="0" max="100" aria-label="Preferable percent" ' + a + ' data-f="p" value="' + l.p + '">% Pref.</span> <span class="nw"><input type="number" min="0" max="100" aria-label="Flexible percent" ' + a + ' data-f="f" value="' + l.f + '">% Flex.</span></div>' +
           daysFields(l, a) + (ed ? btn('rmlvl', 'Delete level', 'data-l="' + esc(l.id) + '"', 'sm') : '') + '</div>';
       });
       if (ed && levels.length < 3) h += btn('addlvl', 'Add level');
@@ -651,15 +765,15 @@ if (typeof module !== 'undefined') module.exports = Core;
       var d = ui.planDate, lk = C.lockInfo(S, d, now), x = C.peek(S, d), rs = C.routinesOn(S, d), ed = !lk.locked;
       var h = '<h1>Plan</h1><div class="flex" style="margin-bottom:12px">' + btn('plan', 'Today', 'data-d="' + t + '"', d === t ? 'on' : '') + btn('plan', 'Tomorrow', 'data-d="' + C.addDays(t, 1) + '"', d === C.addDays(t, 1) ? 'on' : '') +
         '<input type="date" aria-label="Pick a day" data-change="plandate" min="' + t + '" value="' + d + '"></div>';
-      h += '<div class="card"><h2>' + nice(d) + '</h2><div class="mute">' + (lk.locked ? 'Locked (' + lk.why + '). You can still rename.' : d > t ? 'Planning ahead: you get a ' + C.dcfg(S, d).winAhead + '-minute window that day for extras. Unfinished tasks from the day before appear after midnight.' :
-        lk.minutesLeft ? 'Open for ' + lk.minutesLeft + ' more min.' : 'Your first addition starts a ' + (x.ahead ? C.dcfg(S, d).winAhead : C.dcfg(S, d).winNew) + '-minute window (never past ' + C.dcfg(S, d).cutoff + ').') + '</div>';
+      h += '<div class="card"><h2>' + nice(d) + '</h2><div class="mute">' + (lk.locked ? 'Locked (' + t12(lk.why) + '). You can still rename.' : d > t ? 'Planning ahead: you get a ' + C.dcfg(S, d).winAhead + '-minute window that day for extras. Unfinished tasks from the day before appear after midnight.' :
+        lk.minutesLeft ? 'Open for ' + lk.minutesLeft + ' more min.' : 'Your first addition starts a ' + (x.ahead ? C.dcfg(S, d).winAhead : C.dcfg(S, d).winNew) + '-minute window (never past ' + t12(C.dcfg(S, d).cutoff) + ').') + '</div>';
       x.tasks.forEach(function (q) {
         var id = 'data-d="' + d + '" data-id="' + esc(q.id) + '"';
         h += '<div class="row"><div class="grow"><input type="text" aria-label="Task name" data-change="dtitle" ' + id + ' value="' + esc(q.title) + '">' + (q.carried ? '<div class="mute">Originally due ' + nice(q.orig) + '</div>' : '') +
           '<div class="flex">' + (ed ? tierSelect('data-change="dtier" ' + id, q.tier) : tag(q.tier)) + (ed && q.carried ? btn('ppd', 'Postpone', id, 'sm') : '') + (ed ? btn('rmd', 'Remove', id, 'sm') : '') + '</div></div></div>';
       });
       rs.forEach(function (r) {
-        h += '<div class="row"><div class="grow"><input type="text" aria-label="Routine name" data-change="rtitle" data-id="' + esc(r.id) + '" value="' + esc(r.title) + '"><span class="tag">Routine</span></div>' + (ed ? btn('rmr', 'Stop', 'data-id="' + esc(r.id) + '" data-d="' + d + '"', 'sm') : '') + '</div>';
+        h += '<div class="row"><div class="grow"><input type="text" aria-label="Routine name" data-change="rtitle" data-id="' + esc(r.id) + '" value="' + esc(r.title) + '"><span class="tag r">Routine</span></div>' + (ed ? btn('rmr', 'Stop', 'data-id="' + esc(r.id) + '" data-d="' + d + '"', 'sm') : '') + '</div>';
       });
       if (!x.tasks.length && !rs.length) h += '<p class="mute">Nothing planned.</p>';
       if (ed) {
@@ -758,7 +872,9 @@ if (typeof module !== 'undefined') module.exports = Core;
   function render() {
     var now = Date.now(), y = window.scrollY;
     app.innerHTML = (notice ? '<div class="card warn">' + esc(notice) + '</div>' : '') + screens[ui.tab](now);
-    document.getElementById('nav').innerHTML = TABS.map(function (t) { return btn('tab', t[1], 'data-v="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : ''), ui.tab === t[0] ? 'on' : ''); }).join('');
+    document.getElementById('nav').innerHTML = TABS.map(function (t) {
+      return '<button type="button" class="' + (ui.tab === t[0] ? 'on' : '') + '" data-act="tab" data-v="' + t[0] + '"' + (ui.tab === t[0] ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[t[0]] + '</svg><span>' + t[1] + '</span></button>';
+    }).join('');
     app.querySelectorAll('[data-draft]').forEach(function (el) {
       var v = drafts[el.dataset.draft];
       if (v === undefined) return;
@@ -768,6 +884,14 @@ if (typeof module !== 'undefined') module.exports = Core;
     bars.forEach(function (el) { el.style.transition = 'none'; el.style.width = (lastBars[el.dataset.bar] || 0) + '%'; });
     void app.offsetWidth; /* make the browser apply the old widths before animating */
     bars.forEach(function (el) { el.style.transition = ''; el.style.width = el.dataset.v + '%'; lastBars[el.dataset.bar] = +el.dataset.v; });
+    var CIRC = 2 * Math.PI * 34;
+    app.querySelectorAll('[data-ring]').forEach(function (el) {
+      var key = 'ring' + el.dataset.ring, from = lastBars[key] || 0;
+      el.style.strokeDasharray = CIRC;
+      el.style.transition = 'none'; el.style.strokeDashoffset = CIRC * (1 - from / 100);
+      void el.getBoundingClientRect();
+      el.style.transition = ''; el.style.strokeDashoffset = CIRC * (1 - el.dataset.v / 100); lastBars[key] = +el.dataset.v;
+    });
     window.scrollTo(0, y);
   }
   function commit() { C.catchUp(S, Date.now()); save(); render(); }
@@ -845,6 +969,13 @@ if (typeof module !== 'undefined') module.exports = Core;
 
   /* ----- events ----- */
   function find(list, id) { return list.filter(function (q) { return q.id === id; })[0]; }
+  /* tapping anywhere on a task row toggles its checkbox */
+  document.addEventListener('click', function (e) {
+    var row = e.target.closest('.row.tap');
+    if (!row || e.target.closest('button,input,select,textarea,a,label')) return;
+    var cb = row.querySelector('input[type=checkbox]');
+    if (cb && !cb.disabled) cb.click();
+  });
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-act]');
     if (!el) return;
