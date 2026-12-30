@@ -1,5 +1,5 @@
 /* Offline support. Online: fetch the newest files. Offline or slow: use the saved copy. */
-const CACHE = 'tasktrack-v3';
+const CACHE = 'tasktrack-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
