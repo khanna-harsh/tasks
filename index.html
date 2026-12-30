@@ -704,7 +704,7 @@ if (typeof module !== 'undefined') module.exports = Core;
     }
     return out;
   }
-  function evening(now) { return C.nowWall(S, now).slice(11) >= '17:00'; }
+  function evening(now) { return C.nowWall(S, now).slice(11) >= '21:00'; }
   function target(now) {
     var t = C.today(S, now), n = C.addDays(t, 1);
     if (ui.target && ui.target >= t && !C.lockInfo(S, ui.target, now).locked) return ui.target;
@@ -829,7 +829,7 @@ if (typeof module !== 'undefined') module.exports = Core;
   screens.today = function (now) {
     var t = C.today(S, now), sel = ui.day || t, n = C.addDays(t, 1);
     if (sel < S.start) sel = t;
-    var eve = sel === t && !ui.day && (evening(now) || C.lockInfo(S, t, now).locked);
+    var eve = sel === t && !ui.day && evening(now);
     var h = header(sel === t ? 'Today' : (sel === n ? 'Tomorrow' : dayName(sel)), shortDate(sel), gearBtn());
     h += ribbon(now, sel);
     if (sel === t && C.diffDays(S.lastBackup || S.start, t) >= 7) h += '<div class="winl" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span>Your data lives only on this device.</span><button type="button" class="link" data-act="export" style="min-height:36px">Back up now</button></div>';
@@ -879,24 +879,15 @@ if (typeof module !== 'undefined') module.exports = Core;
     if (m.open.length) h += '<div class="list">' + m.open.map(function (i) { return trow(i, m); }).join('') + '</div>';
     else h += '<div class="list"><div class="empty">' + (m.items.length ? 'All done. Nice.' : 'Nothing here yet.<br>Type a task below to begin.') + '</div></div>';
     h += weeklyBlock(now);
+    if (m.lk.locked) h += planView(C.addDays(t, 1), now, 'Tomorrow');
     if (m.done.length) h += fold('done' + t, 'Done today', m.done.length, false) + (isOpen('done' + t, false) ? '<div class="list">' + m.done.map(function (i) { return trow(i, m); }).join('') + '</div>' : '');
     return h;
   }
   function eveningView(now) {
-    var t = C.today(S, now), n = C.addDays(t, 1), m = dayModel(t, now), p = m.p, rw = rewards(t), lv = m.lv;
-    var h = '<div class="card gold">';
-    if (p.level >= 0) h += '<div class="eyebrow" style="color:var(--goldink)">Today you earned</div><div class="wrap"><div class="gift">' + svg('gift') + '</div><div><div class="big">' + esc(rw[p.level] || lv[p.level].name) + '</div><div class="mute" style="color:inherit;opacity:.8">' + esc(lv[p.level].name) + ' · ' + p.done + ' of ' + p.total + ' done</div></div></div>';
-    else h += '<div class="eyebrow" style="color:var(--goldink)">Today so far</div><div class="big disp" style="font-size:22px;font-weight:800">' + (p.total ? p.done + ' of ' + p.total + ' done' : 'Nothing planned') + '</div>' + (p.total && lv[0] ? '<div class="mute" style="color:inherit;opacity:.8">' + esc(dayNeed(p.s, lv[0]).join(', ') || 'Almost there') + ' for ' + esc(lv[0].name) + '</div>' : '');
+    var t = C.today(S, now), n = C.addDays(t, 1), m = dayModel(t, now), h = dayView(now);
     var un = m.open.filter(function (i) { return i.k === 'd'; }).length;
-    if (un) h += '<div style="margin-top:10px;border-top:1px solid rgba(0,0,0,.12);padding-top:10px">' + plural(un, 'unfinished task carries', 'unfinished tasks carry') + ' over to tomorrow on their own. In the morning you can postpone or drop them.</div>';
-    h += '</div>';
-    if (m.open.length || m.done.length) {
-      var od = false;
-      h += fold('open' + t, 'Today\'s list', m.open.length + ' open', od);
-      if (isOpen('open' + t, od)) h += '<div class="list">' + m.items.map(function (i) { return trow(i, m); }).join('') + '</div>';
-    }
-    h += weeklyBlock(now);
-    return h + planView(n, now, 'Tomorrow');
+    if (un) h += '<div class="winl" style="margin-top:8px">' + plural(un, 'unfinished task carries', 'unfinished tasks carry') + ' over to tomorrow on their own. In the morning you can postpone or drop them.</div>';
+    return h + (m.lk.locked ? '' : planView(n, now, 'Tomorrow'));
   }
   function planView(d, now, label) {
     var m = dayModel(d, now), ed = !m.lk.locked, h = '';
