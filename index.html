@@ -875,12 +875,11 @@ if (typeof module !== 'undefined') module.exports = Core;
   }
   function dayView(now) {
     var t = C.today(S, now), m = dayModel(t, now), h = heroHtml(t, m, now);
-    h += '<div class="sec" style="margin-top:6px"><h2>Up next</h2>' + (!m.lk.locked && m.items.length ? '<button type="button" class="link m" data-act="lockday">Lock list</button>' : '') + '</div>' + winHtml(t, now);
-    if (m.open.length) h += '<div class="list">' + m.open.map(function (i) { return trow(i, m); }).join('') + '</div>';
-    else h += '<div class="list"><div class="empty">' + (m.items.length ? 'All done. Nice.' : 'Nothing here yet.<br>Type a task below to begin.') + '</div></div>';
+    h += '<div class="sec" style="margin-top:6px"><h2>Today\'s list</h2>' + (!m.lk.locked && m.items.length ? '<button type="button" class="link m" data-act="lockday">Lock list</button>' : '') + '</div>' + winHtml(t, now);
+    if (m.items.length) h += '<div class="list">' + m.items.map(function (i) { return trow(i, m); }).join('') + '</div>';
+    else h += '<div class="list"><div class="empty">Nothing here yet.<br>Type a task below to begin.</div></div>';
     h += weeklyBlock(now);
     if (m.lk.locked) h += planView(C.addDays(t, 1), now, 'Tomorrow');
-    if (m.done.length) h += fold('done' + t, 'Done today', m.done.length, false) + (isOpen('done' + t, false) ? '<div class="list">' + m.done.map(function (i) { return trow(i, m); }).join('') + '</div>' : '');
     return h;
   }
   function eveningView(now) {
